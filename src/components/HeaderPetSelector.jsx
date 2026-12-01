@@ -11,6 +11,7 @@ import {
   LogIn,
   Shield,
   Camera,
+  HelpCircle,
 } from 'lucide-react'
 import logoPetSanny from '../assets/logo-petsanny.png'
 import { PetAvatar } from './PetAvatar'
@@ -27,6 +28,7 @@ export function HeaderPetSelector({
   isSupabaseConfigured = false,
   isAdmin = false,
   onOpenAdminPanel = null,
+  onOpenTutorial = null,
   onSignOut = null,
   onRequestLogin = null,
 }) {
@@ -124,6 +126,18 @@ export function HeaderPetSelector({
                 >
                   <Shield className="w-3.5 h-3.5" />
                   <span>Admin</span>
+                </button>
+              )}
+
+              {onOpenTutorial && (
+                <button
+                  type="button"
+                  onClick={onOpenTutorial}
+                  title="Como usar o aplicativo"
+                  className="p-2 rounded-xl text-sanny-moss-700 dark:text-sanny-peach-400 bg-sanny-moss-50 dark:bg-sanny-moss-800 hover:bg-sanny-moss-100 dark:hover:bg-sanny-moss-700 transition-colors cursor-pointer"
+                  aria-label="Abrir tutorial do aplicativo"
+                >
+                  <HelpCircle className="w-4 h-4" />
                 </button>
               )}
 

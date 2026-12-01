@@ -11,6 +11,7 @@ import {
   Crown,
   Database,
   Gift,
+  HelpCircle,
   Loader2,
   LogOut,
   MessageCircle,
@@ -30,6 +31,7 @@ import {
 } from 'lucide-react'
 import logoPetSanny from '../assets/logo-petsanny.png'
 import { PetAvatar } from './PetAvatar'
+import { TutorialModal } from './TutorialModal'
 import {
   FREE_ACCESS_PLAN,
   PAYMENT_METHODS,
@@ -122,6 +124,7 @@ export function AdminDashboard({
   const [freeNotes, setFreeNotes] = useState('')
   const [savingFreeAccess, setSavingFreeAccess] = useState(false)
   const [freeFeedback, setFreeFeedback] = useState('')
+  const [showAdminTutorial, setShowAdminTutorial] = useState(false)
 
   // Modal de cobrança WhatsApp
   const [whatsappModalSub, setWhatsappModalSub] = useState(null)
@@ -475,6 +478,16 @@ export function AdminDashboard({
                 aria-label="Atualizar assinaturas"
               >
                 <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowAdminTutorial(true)}
+                title="Como usar o Painel Admin"
+                className="p-2 rounded-xl text-sanny-moss-700 dark:text-sanny-peach-400 bg-sanny-moss-50 dark:bg-sanny-moss-800 hover:bg-sanny-moss-100 dark:hover:bg-sanny-moss-700 transition-colors cursor-pointer"
+                aria-label="Abrir tutorial do Painel Admin"
+              >
+                <HelpCircle className="w-4 h-4" />
               </button>
 
               <button
@@ -1487,6 +1500,12 @@ export function AdminDashboard({
           </div>
         </div>
       )}
+
+      <TutorialModal
+        isOpen={showAdminTutorial}
+        onClose={() => setShowAdminTutorial(false)}
+        variant="admin"
+      />
     </div>
   )
 }

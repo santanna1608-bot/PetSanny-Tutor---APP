@@ -10,6 +10,7 @@ import { BottomNav } from './components/BottomNav'
 import { AuthScreen } from './components/AuthScreen'
 import { AdminDashboard } from './components/AdminDashboard'
 import { InstallPwaBanner } from './components/InstallPwaBanner'
+import { TutorialModal } from './components/TutorialModal'
 import { addDaysISO } from './utils/dateUtils'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import {
@@ -31,6 +32,15 @@ import {
 
 const STORAGE_KEY = 'petsanny_tutor_state_v1'
 const THEME_STORAGE_KEY = 'petsanny_tutor_theme_v1'
+const TUTORIAL_SEEN_KEY = 'petsanny_tutor_tutorial_seen_v1'
+
+function hasSeenTutorial() {
+  try {
+    return localStorage.getItem(TUTORIAL_SEEN_KEY) === 'true'
+  } catch {
+    return true
+  }
+}
 
 function loadInitialTheme() {
   try {
@@ -81,6 +91,7 @@ export default function App() {
   const [showSetupBanner, setShowSetupBanner] = useState(!isSupabaseConfigured)
   const [theme, setTheme] = useState(loadInitialTheme)
   const [activeTab, setActiveTab] = useState('dashboard')
+  const [showTutorial, setShowTutorial] = useState(() => !hasSeenTutorial())
 
   const isCloudMode = Boolean(isSupabaseConfigured && session?.user && !forceDemoMode)
 
@@ -182,6 +193,15 @@ export default function App() {
 
   function handleToggleTheme() {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
+  }
+
+  function handleCloseTutorial() {
+    setShowTutorial(false)
+    try {
+      localStorage.setItem(TUTORIAL_SEEN_KEY, 'true')
+    } catch {
+      // Ignora erro de armazenamento local
+    }
   }
 
   // Tela de Login quando Supabase está configurado e não há sessão ativa
@@ -610,6 +630,7 @@ export default function App() {
           isSupabaseConfigured={isSupabaseConfigured}
           isAdmin={isCloudMode && userRole === 'admin'}
           onOpenAdminPanel={() => setViewMode('admin')}
+          onOpenTutorial={() => setShowTutorial(true)}
           onSignOut={isCloudMode ? handleSignOut : null}
           onRequestLogin={() => setForceDemoMode(false)}
         />
@@ -739,6 +760,13 @@ export default function App() {
           activeTab={activeTab}
           onChangeTab={setActiveTab}
           pendingHealthCount={pendingHealthCount}
+        />
+
+        <TutorialModal
+          isOpen={showTutorial}
+          onClose={handleCloseTutorial}
+          variant="tutor"
+          onNavigateTab={setActiveTab}
         />
       </div>
     </div>
