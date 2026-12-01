@@ -86,3 +86,44 @@ export function formatFileSize(bytes) {
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`
 }
+
+export function calculatePetAgeLabel(birthDateISO) {
+  const birth = parseLocalDate(birthDateISO)
+  if (!birth) return ''
+
+  const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  if (birth > today) return 'Recém-nascido'
+
+  let years = today.getFullYear() - birth.getFullYear()
+  let months = today.getMonth() - birth.getMonth()
+  const days = today.getDate() - birth.getDate()
+
+  if (days < 0) {
+    months -= 1
+  }
+  if (months < 0) {
+    years -= 1
+    months += 12
+  }
+
+  if (years <= 0) {
+    if (months <= 0) {
+      const diffDays = Math.max(0, Math.round((today - birth) / (1000 * 60 * 60 * 24)))
+      if (diffDays <= 1) return 'Recém-nascido'
+      return `${diffDays} dias`
+    }
+    return `${months} ${months === 1 ? 'mês' : 'meses'}`
+  }
+
+  const yearPart = `${years} ${years === 1 ? 'ano' : 'anos'}`
+  if (months === 0) return yearPart
+  return `${yearPart} e ${months} ${months === 1 ? 'mês' : 'meses'}`
+}
+
+export function normalizeWeightLabel(rawWeight) {
+  const trimmed = String(rawWeight || '').trim()
+  if (!trimmed) return '5,0 kg'
+  if (/[a-zA-Z]/.test(trimmed)) return trimmed
+  return `${trimmed} kg`
+}

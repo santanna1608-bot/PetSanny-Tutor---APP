@@ -27,6 +27,7 @@ import {
   removePetAvatar,
   seedDemoPetsForUser,
   toggleHealthStatusDB,
+  updatePetDetailsDB,
   uploadPetAvatar,
 } from './services/supabaseService'
 
@@ -336,6 +337,7 @@ export default function App() {
       name: newPetInput.name,
       species: newPetInput.species,
       breed: newPetInput.breed,
+      birthDate: newPetInput.birthDate || null,
       age: newPetInput.age,
       weight: newPetInput.weight,
       accentTheme,
@@ -413,6 +415,36 @@ export default function App() {
     }
 
     updateSelectedPetState((pet) => ({ ...pet, avatarUrl: null }))
+  }
+
+  async function handleUpdatePetDetails({ age, weight, birthDate }) {
+    if (!selectedPet) return
+    if (isCloudMode) {
+      try {
+        setCloudError('')
+        await updatePetDetailsDB(session.user.id, selectedPet.id, {
+          age,
+          weight,
+          birthDate,
+        })
+        updateSelectedPetState((pet) => ({
+          ...pet,
+          age,
+          weight,
+          birthDate: birthDate ?? pet.birthDate ?? null,
+        }))
+      } catch (err) {
+        setCloudError(err?.message || 'Erro ao atualizar dados do pet.')
+      }
+      return
+    }
+
+    updateSelectedPetState((pet) => ({
+      ...pet,
+      age,
+      weight,
+      birthDate: birthDate ?? pet.birthDate ?? null,
+    }))
   }
 
   function handleResetDemo() {
@@ -716,6 +748,7 @@ export default function App() {
                   onToggleHealthStatus={handleToggleHealthStatus}
                   onUploadPetAvatar={handleUploadPetAvatar}
                   onRemovePetAvatar={handleRemovePetAvatar}
+                  onUpdatePetDetails={handleUpdatePetDetails}
                 />
               )}
 

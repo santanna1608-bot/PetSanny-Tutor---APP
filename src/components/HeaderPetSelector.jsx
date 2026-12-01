@@ -15,6 +15,11 @@ import {
 } from 'lucide-react'
 import logoPetSanny from '../assets/logo-petsanny.png'
 import { PetAvatar } from './PetAvatar'
+import {
+  calculatePetAgeLabel,
+  normalizeWeightLabel,
+  toLocalISODate,
+} from '../utils/dateUtils'
 
 export function HeaderPetSelector({
   pets,
@@ -36,6 +41,8 @@ export function HeaderPetSelector({
   const [name, setName] = useState('')
   const [species, setSpecies] = useState('Cão')
   const [breed, setBreed] = useState('')
+  const [ageMode, setAgeMode] = useState('birthdate')
+  const [birthDate, setBirthDate] = useState('')
   const [age, setAge] = useState('')
   const [weight, setWeight] = useState('')
   const [photoFile, setPhotoFile] = useState(null)
@@ -62,19 +69,27 @@ export function HeaderPetSelector({
     e.preventDefault()
     if (!name.trim()) return
     setSavingPet(true)
+    const computedAge =
+      ageMode === 'birthdate' && birthDate
+        ? calculatePetAgeLabel(birthDate)
+        : age.trim() || '1 ano'
+
     try {
       await onAddPet({
         name: name.trim(),
         species,
         breed: breed.trim() || 'SRD',
-        age: age.trim() || '1 ano',
-        weight: weight.trim() || '5,0 kg',
+        birthDate: ageMode === 'birthdate' && birthDate ? birthDate : null,
+        age: computedAge,
+        weight: normalizeWeightLabel(weight),
         photoFile,
       })
       setName('')
       setBreed('')
+      setBirthDate('')
       setAge('')
       setWeight('')
+      setAgeMode('birthdate')
       clearSelectedPhoto()
       setShowAddModal(false)
     } finally {
@@ -351,22 +366,52 @@ export function HeaderPetSelector({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-sanny-moss-700 dark:text-sanny-moss-200 mb-1">
-                    Idade
-                  </label>
-                  <input
-                    type="text"
-                    value={age}
-                    onChange={(e) => setAge(e.target.value)}
-                    placeholder="Ex: 2 anos"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-sanny-moss-200 dark:border-sanny-moss-700 bg-white dark:bg-sanny-moss-950 text-sanny-moss-950 dark:text-sanny-cream text-sm focus:outline-none focus:ring-2 focus:ring-sanny-moss-500/30 focus:border-sanny-moss-600"
-                  />
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-semibold text-sanny-moss-700 dark:text-sanny-moss-200">
+                      {ageMode === 'birthdate' ? 'Data de Nascimento' : 'Idade aproximada'}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAgeMode((m) => (m === 'birthdate' ? 'manual' : 'birthdate'))
+                      }
+                      className="text-[11px] font-bold text-sanny-moss-600 dark:text-sanny-peach-400 hover:underline cursor-pointer"
+                    >
+                      {ageMode === 'birthdate' ? 'Digitar idade' : 'Usar calendário'}
+                    </button>
+                  </div>
+
+                  {ageMode === 'birthdate' ? (
+                    <>
+                      <input
+                        type="date"
+                        max={toLocalISODate()}
+                        value={birthDate}
+                        onChange={(e) => setBirthDate(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-sanny-moss-200 dark:border-sanny-moss-700 bg-white dark:bg-sanny-moss-950 text-sanny-moss-950 dark:text-sanny-cream text-sm focus:outline-none focus:ring-2 focus:ring-sanny-moss-500/30 focus:border-sanny-moss-600"
+                      />
+                      {birthDate && (
+                        <p className="text-[11px] font-semibold text-sanny-moss-600 dark:text-sanny-peach-400 mt-1">
+                          Idade: {calculatePetAgeLabel(birthDate)}
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <input
+                      type="text"
+                      value={age}
+                      onChange={(e) => setAge(e.target.value)}
+                      placeholder="Ex: 2 anos"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-sanny-moss-200 dark:border-sanny-moss-700 bg-white dark:bg-sanny-moss-950 text-sanny-moss-950 dark:text-sanny-cream text-sm focus:outline-none focus:ring-2 focus:ring-sanny-moss-500/30 focus:border-sanny-moss-600"
+                    />
+                  )}
                 </div>
+
                 <div>
                   <label className="block text-xs font-semibold text-sanny-moss-700 dark:text-sanny-moss-200 mb-1">
-                    Peso
+                    Peso (kg)
                   </label>
                   <input
                     type="text"

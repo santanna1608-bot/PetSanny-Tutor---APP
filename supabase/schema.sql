@@ -11,6 +11,7 @@ create table if not exists public.pets (
   species text not null default 'Cão',
   breed text not null default 'SRD',
   age text not null default '1 ano',
+  birth_date date,
   weight text not null default '5,0 kg',
   accent_theme text not null default 'moss',
   avatar_path text,

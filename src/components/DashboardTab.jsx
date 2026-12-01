@@ -8,21 +8,26 @@ import {
   FileText,
   HeartPulse,
   Loader2,
+  Pencil,
   ShieldCheck,
   Sparkles,
   Syringe,
   Trash2,
   Wallet,
+  X,
   ChevronDown,
   ChevronUp,
 } from 'lucide-react'
 import { PetAvatar } from './PetAvatar'
 import {
+  calculatePetAgeLabel,
   formatCurrencyBRL,
   formatDateBR,
   formatMonthYearBR,
   getCurrentMonthKey,
   getDaysDiffFromToday,
+  normalizeWeightLabel,
+  toLocalISODate,
 } from '../utils/dateUtils'
 
 function getCountdownMeta(daysDiff) {
@@ -73,10 +78,46 @@ export function DashboardTab({
   onToggleHealthStatus,
   onUploadPetAvatar,
   onRemovePetAvatar,
+  onUpdatePetDetails,
 }) {
   const [showPlanDetails, setShowPlanDetails] = useState(false)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
+  const [showEditModal, setShowEditModal] = useState(false)
+  const [editWeight, setEditWeight] = useState('')
+  const [editBirthDate, setEditBirthDate] = useState('')
+  const [editAgeText, setEditAgeText] = useState('')
+  const [editAgeMode, setEditAgeMode] = useState('birthdate')
+  const [savingDetails, setSavingDetails] = useState(false)
   const avatarInputRef = useRef(null)
+
+  function openEditModal() {
+    setEditWeight(pet.weight || '')
+    setEditBirthDate(pet.birthDate || '')
+    setEditAgeText(pet.age || '')
+    setEditAgeMode(pet.birthDate ? 'birthdate' : 'manual')
+    setShowEditModal(true)
+  }
+
+  async function handleSaveDetails(e) {
+    e.preventDefault()
+    if (!onUpdatePetDetails) return
+    setSavingDetails(true)
+    const computedAge =
+      editAgeMode === 'birthdate' && editBirthDate
+        ? calculatePetAgeLabel(editBirthDate)
+        : editAgeText.trim() || pet.age
+
+    try {
+      await onUpdatePetDetails({
+        weight: normalizeWeightLabel(editWeight),
+        birthDate: editAgeMode === 'birthdate' && editBirthDate ? editBirthDate : null,
+        age: computedAge,
+      })
+      setShowEditModal(false)
+    } finally {
+      setSavingDetails(false)
+    }
+  }
 
   async function handleAvatarChange(e) {
     const file = e.target.files?.[0]
@@ -166,12 +207,28 @@ export function DashboardTab({
             </p>
 
             <div className="flex flex-wrap items-center gap-1.5 mt-2">
-              <span className="px-2.5 py-1 rounded-xl bg-sanny-peach-100 text-sanny-moss-900 dark:bg-sanny-peach-500/20 dark:text-sanny-peach-200 text-[11px] font-semibold">
-                {pet.age}
-              </span>
-              <span className="px-2.5 py-1 rounded-xl bg-sanny-moss-100 text-sanny-moss-800 dark:bg-sanny-moss-800 dark:text-sanny-moss-100 text-[11px] font-semibold">
-                {pet.weight}
-              </span>
+              <button
+                type="button"
+                onClick={openEditModal}
+                title={
+                  pet.birthDate
+                    ? `Nascimento: ${formatDateBR(pet.birthDate)} (toque para editar)`
+                    : 'Toque para informar data de nascimento'
+                }
+                className="px-2.5 py-1 rounded-xl bg-sanny-peach-100 text-sanny-moss-900 dark:bg-sanny-peach-500/20 dark:text-sanny-peach-200 text-[11px] font-semibold inline-flex items-center gap-1 hover:ring-1 hover:ring-sanny-peach-400 transition-all cursor-pointer"
+              >
+                <span>{pet.age}</span>
+                <Pencil className="w-2.5 h-2.5 opacity-70" />
+              </button>
+              <button
+                type="button"
+                onClick={openEditModal}
+                title="Editar peso do pet"
+                className="px-2.5 py-1 rounded-xl bg-sanny-moss-100 text-sanny-moss-800 dark:bg-sanny-moss-800 dark:text-sanny-moss-100 text-[11px] font-semibold inline-flex items-center gap-1 hover:ring-1 hover:ring-sanny-moss-400 transition-all cursor-pointer"
+              >
+                <span>{pet.weight}</span>
+                <Pencil className="w-2.5 h-2.5 opacity-70" />
+              </button>
               <span className="px-2.5 py-1 rounded-xl bg-sanny-moss-50 text-sanny-moss-800 dark:bg-sanny-moss-950/70 dark:text-sanny-cream border border-sanny-moss-200/70 dark:border-sanny-moss-800 text-[11px] font-semibold inline-flex items-center gap-1">
                 <Crown className="w-3 h-3 text-sanny-peach-500 dark:text-sanny-peach-400" />
                 {pet.subscription.plan}
@@ -442,6 +499,97 @@ export function DashboardTab({
           </p>
         )}
       </section>
+
+      {/* Modal para editar Peso e Data de Nascimento do Pet */}
+      {showEditModal && (
+        <div className="fixed inset-0 z-50 bg-sanny-moss-950/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="w-full max-w-md bg-white dark:bg-sanny-moss-900 rounded-t-3xl sm:rounded-3xl p-5 shadow-xl border border-sanny-moss-200 dark:border-sanny-moss-700">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-brand text-base font-extrabold text-sanny-moss-950 dark:text-sanny-cream">
+                Atualizar Peso e Idade ({pet.name})
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowEditModal(false)}
+                className="p-2 rounded-xl text-sanny-moss-500 hover:bg-sanny-moss-100 dark:text-sanny-moss-300 dark:hover:bg-sanny-moss-800"
+                aria-label="Fechar edição"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveDetails} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-sanny-moss-700 dark:text-sanny-moss-200 mb-1">
+                  Peso atual (kg) *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editWeight}
+                  onChange={(e) => setEditWeight(e.target.value)}
+                  placeholder="Ex: 8,5 kg"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-sanny-moss-200 dark:border-sanny-moss-700 bg-white dark:bg-sanny-moss-950 text-sanny-moss-950 dark:text-sanny-cream text-sm focus:outline-none focus:ring-2 focus:ring-sanny-moss-500/30 focus:border-sanny-moss-600"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-semibold text-sanny-moss-700 dark:text-sanny-moss-200">
+                    {editAgeMode === 'birthdate'
+                      ? 'Data de Nascimento'
+                      : 'Idade aproximada'}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditAgeMode((m) => (m === 'birthdate' ? 'manual' : 'birthdate'))
+                    }
+                    className="text-[11px] font-bold text-sanny-moss-600 dark:text-sanny-peach-400 hover:underline cursor-pointer"
+                  >
+                    {editAgeMode === 'birthdate'
+                      ? 'Digitar idade'
+                      : 'Usar calendário'}
+                  </button>
+                </div>
+
+                {editAgeMode === 'birthdate' ? (
+                  <>
+                    <input
+                      type="date"
+                      max={toLocalISODate()}
+                      value={editBirthDate}
+                      onChange={(e) => setEditBirthDate(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-sanny-moss-200 dark:border-sanny-moss-700 bg-white dark:bg-sanny-moss-950 text-sanny-moss-950 dark:text-sanny-cream text-sm focus:outline-none focus:ring-2 focus:ring-sanny-moss-500/30 focus:border-sanny-moss-600"
+                    />
+                    {editBirthDate && (
+                      <p className="text-[11px] font-semibold text-sanny-moss-600 dark:text-sanny-peach-400 mt-1">
+                        Idade calculada: {calculatePetAgeLabel(editBirthDate)}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <input
+                    type="text"
+                    value={editAgeText}
+                    onChange={(e) => setEditAgeText(e.target.value)}
+                    placeholder="Ex: 3 anos"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-sanny-moss-200 dark:border-sanny-moss-700 bg-white dark:bg-sanny-moss-950 text-sanny-moss-950 dark:text-sanny-cream text-sm focus:outline-none focus:ring-2 focus:ring-sanny-moss-500/30 focus:border-sanny-moss-600"
+                  />
+                )}
+              </div>
+
+              <button
+                type="submit"
+                disabled={savingDetails}
+                className="w-full py-3 rounded-2xl bg-gradient-to-r from-sanny-moss-600 to-sanny-moss-700 text-sanny-cream font-bold text-sm shadow-sm hover:opacity-95 disabled:opacity-60 cursor-pointer"
+              >
+                {savingDetails ? 'Salvando...' : 'Salvar Alterações'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

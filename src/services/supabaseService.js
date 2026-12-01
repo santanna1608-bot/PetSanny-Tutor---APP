@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabase'
 import { createInitialPetsData } from '../data/mockData'
-import { addDaysISO } from '../utils/dateUtils'
+import { addDaysISO, calculatePetAgeLabel } from '../utils/dateUtils'
 
 const BUCKET_NAME = 'pet-files'
 
@@ -343,12 +343,14 @@ async function createSignedUrlSafe(path, expiresIn = 3600) {
 }
 
 function mapPetRow(petRow, healthRows, expenseRows, docRows, avatarUrl) {
+  const birthDate = petRow.birth_date || null
   return {
     id: petRow.id,
     name: petRow.name,
     species: petRow.species,
     breed: petRow.breed,
-    age: petRow.age,
+    birthDate,
+    age: birthDate ? calculatePetAgeLabel(birthDate) : petRow.age,
     weight: petRow.weight,
     accentTheme: petRow.accent_theme || 'moss',
     avatarPath: petRow.avatar_path || null,
@@ -436,27 +438,73 @@ export async function fetchUserPetsData(userId) {
 }
 
 export async function createPetRecord(userId, input) {
-  const { data, error } = await supabase
+  const basePayload = {
+    user_id: userId,
+    name: input.name,
+    species: input.species,
+    breed: input.breed,
+    age: input.age,
+    weight: input.weight,
+    accent_theme: input.accentTheme || 'moss',
+    plan_name: input.planName || SINGLE_PLAN.name,
+    plan_status: 'Ativo',
+    plan_price: input.planPrice ?? SINGLE_PLAN.price,
+    next_renewal: input.nextRenewal,
+    plan_perks: input.perks || SINGLE_PLAN.perks,
+  }
+
+  let res = await supabase
     .from('pets')
-    .insert({
-      user_id: userId,
-      name: input.name,
-      species: input.species,
-      breed: input.breed,
-      age: input.age,
-      weight: input.weight,
-      accent_theme: input.accentTheme || 'moss',
-      plan_name: input.planName || SINGLE_PLAN.name,
-      plan_status: 'Ativo',
-      plan_price: input.planPrice ?? SINGLE_PLAN.price,
-      next_renewal: input.nextRenewal,
-      plan_perks: input.perks || SINGLE_PLAN.perks,
-    })
+    .insert(
+      input.birthDate
+        ? { ...basePayload, birth_date: input.birthDate }
+        : basePayload
+    )
     .select()
     .single()
 
-  if (error) throw error
-  return mapPetRow(data, [], [], [], null)
+  // Fallback se a coluna birth_date ainda não foi criada no Supabase
+  if (
+    res.error &&
+    input.birthDate &&
+    String(res.error.message || '').toLowerCase().includes('birth_date')
+  ) {
+    res = await supabase.from('pets').insert(basePayload).select().single()
+  }
+
+  if (res.error) throw res.error
+  return mapPetRow(res.data, [], [], [], null)
+}
+
+export async function updatePetDetailsDB(userId, petId, { age, weight, birthDate }) {
+  const basePayload = { age, weight }
+  const fullPayload =
+    birthDate !== undefined ? { ...basePayload, birth_date: birthDate || null } : basePayload
+
+  let res = await supabase
+    .from('pets')
+    .update(fullPayload)
+    .eq('id', petId)
+    .eq('user_id', userId)
+    .select()
+    .single()
+
+  if (
+    res.error &&
+    birthDate !== undefined &&
+    String(res.error.message || '').toLowerCase().includes('birth_date')
+  ) {
+    res = await supabase
+      .from('pets')
+      .update(basePayload)
+      .eq('id', petId)
+      .eq('user_id', userId)
+      .select()
+      .single()
+  }
+
+  if (res.error) throw res.error
+  return res.data
 }
 
 export async function uploadPetAvatar(userId, petId, file) {
