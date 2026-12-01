@@ -70,6 +70,7 @@ export default function App() {
   const [localState, setLocalState] = useState(loadLocalState)
   const [cloudState, setCloudState] = useState({ pets: [], selectedPetId: null })
   const [session, setSession] = useState(null)
+  const [passwordRecovery, setPasswordRecovery] = useState(false)
   const [userRole, setUserRole] = useState('tutor')
   const [viewMode, setViewMode] = useState('tutor')
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured)
@@ -120,8 +121,11 @@ export default function App() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession ?? null)
+      if (event === 'PASSWORD_RECOVERY') {
+        setPasswordRecovery(true)
+      }
       if (nextSession) setForceDemoMode(false)
     })
 
@@ -189,12 +193,14 @@ export default function App() {
     )
   }
 
-  if (isSupabaseConfigured && !session && !forceDemoMode) {
+  if (isSupabaseConfigured && (passwordRecovery || (!session && !forceDemoMode))) {
     return (
       <AuthScreen
         theme={theme}
         onToggleTheme={handleToggleTheme}
         onUseDemoMode={() => setForceDemoMode(true)}
+        isPasswordRecovery={passwordRecovery}
+        onRecoveryComplete={() => setPasswordRecovery(false)}
       />
     )
   }

@@ -1,5 +1,15 @@
 import { useState } from 'react'
-import { Lock, Mail, Moon, Sun, ArrowRight, Sparkles } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  Moon,
+  Sparkles,
+  Sun,
+} from 'lucide-react'
 import logoPetSanny from '../assets/logo-petsanny.png'
 import { supabase } from '../lib/supabase'
 
@@ -17,6 +27,9 @@ function translateAuthError(message = '') {
   if (lower.includes('password should be at least')) {
     return 'A senha precisa ter pelo menos 6 caracteres.'
   }
+  if (lower.includes('rate limit') || lower.includes('too many requests')) {
+    return 'Muitas tentativas seguidas. Aguarde alguns instantes e tente novamente.'
+  }
   return message || 'Não foi possível autenticar. Tente novamente.'
 }
 
@@ -24,10 +37,13 @@ export function AuthScreen({
   theme,
   onToggleTheme,
   onUseDemoMode,
+  isPasswordRecovery = false,
+  onRecoveryComplete = null,
 }) {
   const [mode, setMode] = useState('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
   const [infoMsg, setInfoMsg] = useState('')
@@ -40,6 +56,25 @@ export function AuthScreen({
     setLoading(true)
 
     try {
+      if (isPasswordRecovery) {
+        const { error } = await supabase.auth.updateUser({ password })
+        if (error) throw error
+        setPassword('')
+        if (onRecoveryComplete) onRecoveryComplete()
+        return
+      }
+
+      if (mode === 'forgot') {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: window.location.origin,
+        })
+        if (error) throw error
+        setInfoMsg(
+          'Enviamos um link de recuperação para o seu e-mail. Abra o link recebido para cadastrar uma nova senha.'
+        )
+        return
+      }
+
       if (mode === 'login') {
         const { error } = await supabase.auth.signInWithPassword({
           email: email.trim(),
@@ -50,6 +85,9 @@ export function AuthScreen({
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
+          options: {
+            emailRedirectTo: window.location.origin,
+          },
         })
         if (error) throw error
         if (!data.session) {
@@ -94,77 +132,135 @@ export function AuthScreen({
             </span>
           </div>
           <p className="text-xs text-sanny-moss-600 dark:text-sanny-moss-300 mt-1">
-            Acesse como <strong>Tutor</strong> ou <strong>Administrador</strong> para gerenciar pets e assinaturas.
+            {isPasswordRecovery
+              ? 'Crie uma nova senha de acesso para a sua conta.'
+              : 'Acesse como Tutor ou Administrador para gerenciar pets e assinaturas.'}
           </p>
         </div>
 
         {/* Alternador Entrar / Criar Conta */}
-        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-sanny-moss-50 dark:bg-sanny-moss-950/80 border border-sanny-moss-200/70 dark:border-sanny-moss-800 mb-4">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('login')
-              setErrorMsg('')
-            }}
-            className={`py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              mode === 'login'
-                ? 'bg-sanny-moss-600 text-sanny-cream shadow-xs'
-                : 'text-sanny-moss-700 dark:text-sanny-moss-300'
-            }`}
-          >
-            Entrar
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('signup')
-              setErrorMsg('')
-            }}
-            className={`py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              mode === 'signup'
-                ? 'bg-sanny-moss-600 text-sanny-cream shadow-xs'
-                : 'text-sanny-moss-700 dark:text-sanny-moss-300'
-            }`}
-          >
-            Criar Conta
-          </button>
-        </div>
+        {!isPasswordRecovery && mode !== 'forgot' && (
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-sanny-moss-50 dark:bg-sanny-moss-950/80 border border-sanny-moss-200/70 dark:border-sanny-moss-800 mb-4">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('login')
+                setErrorMsg('')
+                setInfoMsg('')
+              }}
+              className={`py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                mode === 'login'
+                  ? 'bg-sanny-moss-600 text-sanny-cream shadow-xs'
+                  : 'text-sanny-moss-700 dark:text-sanny-moss-300'
+              }`}
+            >
+              Entrar
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('signup')
+                setErrorMsg('')
+                setInfoMsg('')
+              }}
+              className={`py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                mode === 'signup'
+                  ? 'bg-sanny-moss-600 text-sanny-cream shadow-xs'
+                  : 'text-sanny-moss-700 dark:text-sanny-moss-300'
+              }`}
+            >
+              Criar Conta
+            </button>
+          </div>
+        )}
+
+        {!isPasswordRecovery && mode === 'forgot' && (
+          <div className="mb-4 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('login')
+                setErrorMsg('')
+                setInfoMsg('')
+              }}
+              className="inline-flex items-center gap-1 text-xs font-bold text-sanny-moss-700 dark:text-sanny-peach-400 hover:underline cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Voltar para o login</span>
+            </button>
+            <span className="text-xs font-bold text-sanny-moss-600 dark:text-sanny-moss-300">
+              Recuperar senha
+            </span>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
-          <div>
-            <label className="block text-xs font-semibold text-sanny-moss-700 dark:text-sanny-moss-200 mb-1">
-              E-mail do Tutor
-            </label>
-            <div className="relative">
-              <Mail className="w-4 h-4 text-sanny-moss-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="seuemail@exemplo.com"
-                className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-sanny-moss-200 dark:border-sanny-moss-700 bg-white dark:bg-sanny-moss-950 text-sanny-moss-950 dark:text-sanny-cream text-sm focus:outline-none focus:ring-2 focus:ring-sanny-moss-500/30 focus:border-sanny-moss-600"
-              />
+          {!isPasswordRecovery && (
+            <div>
+              <label className="block text-xs font-semibold text-sanny-moss-700 dark:text-sanny-moss-200 mb-1">
+                E-mail do Tutor
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-sanny-moss-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="seuemail@exemplo.com"
+                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-sanny-moss-200 dark:border-sanny-moss-700 bg-white dark:bg-sanny-moss-950 text-sanny-moss-950 dark:text-sanny-cream text-sm focus:outline-none focus:ring-2 focus:ring-sanny-moss-500/30 focus:border-sanny-moss-600"
+                />
+              </div>
             </div>
-          </div>
+          )}
 
-          <div>
-            <label className="block text-xs font-semibold text-sanny-moss-700 dark:text-sanny-moss-200 mb-1">
-              Senha
-            </label>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-sanny-moss-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="password"
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Mínimo 6 caracteres"
-                className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-sanny-moss-200 dark:border-sanny-moss-700 bg-white dark:bg-sanny-moss-950 text-sanny-moss-950 dark:text-sanny-cream text-sm focus:outline-none focus:ring-2 focus:ring-sanny-moss-500/30 focus:border-sanny-moss-600"
-              />
+          {(isPasswordRecovery || mode !== 'forgot') && (
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-semibold text-sanny-moss-700 dark:text-sanny-moss-200">
+                  {isPasswordRecovery ? 'Nova senha' : 'Senha'}
+                </label>
+                {!isPasswordRecovery && mode === 'login' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('forgot')
+                      setErrorMsg('')
+                      setInfoMsg('')
+                    }}
+                    className="text-[11px] font-bold text-sanny-moss-700 dark:text-sanny-peach-400 hover:underline cursor-pointer"
+                  >
+                    Esqueci minha senha
+                  </button>
+                )}
+              </div>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-sanny-moss-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Mínimo 6 caracteres"
+                  className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-sanny-moss-200 dark:border-sanny-moss-700 bg-white dark:bg-sanny-moss-950 text-sanny-moss-950 dark:text-sanny-cream text-sm focus:outline-none focus:ring-2 focus:ring-sanny-moss-500/30 focus:border-sanny-moss-600"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  title={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                  aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                  className="p-1.5 rounded-lg text-sanny-moss-500 hover:text-sanny-moss-800 dark:text-sanny-moss-300 dark:hover:text-sanny-cream absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer"
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
             </div>
-          </div>
+          )}
 
           {errorMsg && (
             <p className="text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 px-3 py-2 rounded-xl">
@@ -186,24 +282,30 @@ export function AuthScreen({
             <span>
               {loading
                 ? 'Conectando...'
-                : mode === 'login'
-                  ? 'Entrar no PetSanny Tutor'
-                  : 'Cadastrar e Começar'}
+                : isPasswordRecovery
+                  ? 'Salvar Nova Senha e Entrar'
+                  : mode === 'forgot'
+                    ? 'Enviar Link de Recuperação'
+                    : mode === 'login'
+                      ? 'Entrar no PetSanny Tutor'
+                      : 'Cadastrar e Começar'}
             </span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
 
-        <div className="mt-4 pt-4 border-t border-sanny-moss-100 dark:border-sanny-moss-800 text-center">
-          <button
-            type="button"
-            onClick={onUseDemoMode}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-sanny-moss-700 dark:text-sanny-peach-400 hover:underline cursor-pointer"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Testar sem login (modo local offline)</span>
-          </button>
-        </div>
+        {!isPasswordRecovery && (
+          <div className="mt-4 pt-4 border-t border-sanny-moss-100 dark:border-sanny-moss-800 text-center">
+            <button
+              type="button"
+              onClick={onUseDemoMode}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-sanny-moss-700 dark:text-sanny-peach-400 hover:underline cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Testar sem login (modo local offline)</span>
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )
