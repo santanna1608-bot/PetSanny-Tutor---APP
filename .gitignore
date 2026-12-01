@@ -1,0 +1,10 @@
+# Dependências e build
+node_modules/
+dist/
+dev-dist/
+.vite/
+
+# Variáveis de ambiente locais (nunca enviar para o Git)
+.env
+.env.local
+.env.*.local

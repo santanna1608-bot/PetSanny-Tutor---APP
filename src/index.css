@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-sanny-moss-50: #f4f7f2;
+  --color-sanny-moss-100: #e6ede2;
+  --color-sanny-moss-200: #cddbc6;
+  --color-sanny-moss-300: #a8c09d;
+  --color-sanny-moss-500: #5c7d4e;
+  --color-sanny-moss-600: #4e6b42;
+  --color-sanny-moss-700: #3d5533;
+  --color-sanny-moss-800: #2f4228;
+  --color-sanny-moss-900: #212e1c;
+  --color-sanny-moss-950: #141c11;
+
+  --color-sanny-peach-100: #fdf1e4;
+  --color-sanny-peach-200: #fae0c5;
+  --color-sanny-peach-400: #f2b885;
+  --color-sanny-peach-500: #e3985b;
+  --color-sanny-peach-600: #cc7b3d;
+
+  --color-sanny-cream: #fff5e6;
+}
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, .font-brand {
+    font-family: 'Nunito', 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+}
+
+/* Barra de rolagem discreta para listas horizontais de pets */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
