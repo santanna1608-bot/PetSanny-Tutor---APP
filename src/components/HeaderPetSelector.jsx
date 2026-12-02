@@ -11,6 +11,7 @@ import {
   Shield,
   Camera,
   HelpCircle,
+  Trash2,
 } from 'lucide-react'
 import logoPetSanny from '../assets/logo-petsanny.png'
 import { PetAvatar } from './PetAvatar'
@@ -27,6 +28,7 @@ export function HeaderPetSelector({
   selectedPetId,
   onSelectPet,
   onAddPet,
+  onDeletePet,
   theme,
   onToggleTheme,
   userEmail = null,
@@ -38,6 +40,10 @@ export function HeaderPetSelector({
   onRequestLogin = null,
 }) {
   const [showAddModal, setShowAddModal] = useState(false)
+  const [petToDeleteId, setPetToDeleteId] = useState(null)
+  const [deleteConfirmation, setDeleteConfirmation] = useState('')
+  const [deleteError, setDeleteError] = useState('')
+  const [deletingPet, setDeletingPet] = useState(false)
   const [name, setName] = useState('')
   const [species, setSpecies] = useState('Cão')
   const [breed, setBreed] = useState('')
@@ -50,6 +56,22 @@ export function HeaderPetSelector({
   const [photoPreview, setPhotoPreview] = useState('')
   const [savingPet, setSavingPet] = useState(false)
   const photoInputRef = useRef(null)
+  const petToDelete = pets.find((pet) => pet.id === petToDeleteId) || null
+
+  async function handleConfirmDeletePet() {
+    if (!petToDelete || deleteConfirmation.trim() !== petToDelete.name) return
+    setDeletingPet(true)
+    setDeleteError('')
+    try {
+      await onDeletePet(petToDelete.id)
+      setPetToDeleteId(null)
+      setDeleteConfirmation('')
+    } catch (error) {
+      setDeleteError(error?.message || 'Não foi possível excluir o pet. Tente novamente.')
+    } finally {
+      setDeletingPet(false)
+    }
+  }
 
   function handleSelectPhoto(e) {
     const file = e.target.files?.[0]
@@ -249,6 +271,21 @@ export function HeaderPetSelector({
               <Plus className="w-3.5 h-3.5" />
               <span>Novo Pet</span>
             </button>
+            {selectedPetId && onDeletePet && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDeleteError('')
+                  setDeleteConfirmation('')
+                  setPetToDeleteId(selectedPetId)
+                }}
+                aria-label={`Excluir ${pets.find((pet) => pet.id === selectedPetId)?.name || 'pet'}`}
+                className="flex items-center gap-1 px-3 py-2.5 rounded-2xl border border-rose-200 dark:border-rose-900/80 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/70 text-xs font-semibold shrink-0 transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Excluir pet</span>
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -442,6 +479,70 @@ export function HeaderPetSelector({
                 <span>{savingPet ? 'Salvando perfil...' : 'Criar Perfil'}</span>
               </button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {petToDelete && (
+        <div className="fixed inset-0 z-50 bg-sanny-moss-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-pet-title"
+            className="w-full max-w-md bg-white dark:bg-sanny-moss-900 rounded-t-3xl sm:rounded-3xl p-5 shadow-xl border border-rose-200 dark:border-rose-900/80 space-y-4"
+          >
+            <div className="flex items-start gap-3">
+              <div className="p-2 rounded-xl bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div className="flex-1">
+                <h2 id="delete-pet-title" className="font-brand text-lg font-extrabold text-sanny-moss-950 dark:text-sanny-cream">
+                  Excluir {petToDelete.name}?
+                </h2>
+                <p className="text-sm text-sanny-moss-700 dark:text-sanny-moss-200 mt-1">
+                  Esta ação apaga o perfil e os dados vinculados, incluindo prontuário, despesas, documentos e pagamentos. Não é possível desfazer.
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="delete-pet-confirmation" className="block text-xs font-bold text-sanny-moss-800 dark:text-sanny-moss-100 mb-1.5">
+                Para confirmar, digite <strong>{petToDelete.name}</strong>
+              </label>
+              <input
+                id="delete-pet-confirmation"
+                type="text"
+                autoComplete="off"
+                value={deleteConfirmation}
+                onChange={(event) => setDeleteConfirmation(event.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl border border-sanny-moss-200 dark:border-sanny-moss-700 bg-white dark:bg-sanny-moss-950 text-sanny-moss-950 dark:text-sanny-cream text-sm"
+              />
+            </div>
+
+            {deleteError && (
+              <p role="alert" className="text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 px-3 py-2 rounded-xl">
+                {deleteError}
+              </p>
+            )}
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={deletingPet}
+                onClick={() => setPetToDeleteId(null)}
+                className="flex-1 py-3 rounded-xl border border-sanny-moss-200 dark:border-sanny-moss-700 text-sanny-moss-800 dark:text-sanny-cream text-sm font-bold disabled:opacity-60"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={deletingPet || deleteConfirmation.trim() !== petToDelete.name}
+                onClick={handleConfirmDeletePet}
+                className="flex-1 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold disabled:opacity-50"
+              >
+                {deletingPet ? 'Excluindo…' : 'Excluir pet e dados'}
+              </button>
+            </div>
           </div>
         </div>
       )}
