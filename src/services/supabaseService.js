@@ -431,6 +431,52 @@ export async function fetchUserPetsData(userId) {
   )
 }
 
+export async function deletePetRecord(userId, petId) {
+  const { data: pet, error: petError } = await supabase
+    .from('pets')
+    .select('id, avatar_path')
+    .eq('id', petId)
+    .eq('user_id', userId)
+    .maybeSingle()
+
+  if (petError) throw petError
+  if (!pet) throw new Error('Pet não encontrado ou você não tem permissão para removê-lo.')
+
+  const { data: documents, error: documentsError } = await supabase
+    .from('documents')
+    .select('storage_path')
+    .eq('pet_id', petId)
+    .eq('user_id', userId)
+
+  if (documentsError) throw documentsError
+
+  const { data: deletedPet, error: deleteError } = await supabase
+    .from('pets')
+    .delete()
+    .eq('id', petId)
+    .eq('user_id', userId)
+    .select('id')
+    .maybeSingle()
+
+  if (deleteError) throw deleteError
+  if (!deletedPet) throw new Error('Não foi possível excluir o pet. Atualize a tela e tente novamente.')
+
+  const storagePaths = [
+    pet.avatar_path,
+    ...(documents || []).map((document) => document.storage_path),
+  ].filter(Boolean)
+
+  if (storagePaths.length > 0) {
+    const { error: storageError } = await supabase.storage
+      .from(BUCKET_NAME)
+      .remove(storagePaths)
+
+    if (storageError) return { cleanupError: storageError.message }
+  }
+
+  return { cleanupError: null }
+}
+
 export async function createPetRecord(userId, input) {
   const plan = getSubscriptionPlan(input.planName || DEFAULT_PLAN.name)
   const basePayload = {

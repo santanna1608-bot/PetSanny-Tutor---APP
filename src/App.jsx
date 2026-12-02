@@ -21,6 +21,7 @@ import {
   deleteDocumentDB,
   deleteExpenseDB,
   deleteHealthRecordDB,
+  deletePetRecord,
   fetchUserPetsData,
   fetchUserProfile,
   getDocumentDownloadUrl,
@@ -35,11 +36,15 @@ const THEME_STORAGE_KEY = 'petsanny_tutor_theme_v1'
 const TUTORIAL_SEEN_KEY = 'petsanny_tutor_tutorial_seen_v1'
 const DEMO_PET_IDS = new Set(['pet-thor', 'pet-luna', 'pet-pipoca'])
 
-function hasSeenTutorial() {
+function getTutorialSeenKey(userId = null) {
+  return userId ? `${TUTORIAL_SEEN_KEY}_${userId}` : TUTORIAL_SEEN_KEY
+}
+
+function hasSeenTutorial(userId = null) {
   try {
-    return localStorage.getItem(TUTORIAL_SEEN_KEY) === 'true'
+    return localStorage.getItem(getTutorialSeenKey(userId)) === 'true'
   } catch {
-    return true
+    return false
   }
 }
 
@@ -128,7 +133,11 @@ export default function App() {
     let active = true
     supabase.auth.getSession().then(({ data }) => {
       if (!active) return
-      setSession(data.session ?? null)
+      const nextSession = data.session ?? null
+      setSession(nextSession)
+      if (nextSession?.user?.id) {
+        setShowTutorial(!hasSeenTutorial(nextSession.user.id))
+      }
       setAuthReady(true)
     })
 
@@ -139,7 +148,10 @@ export default function App() {
       if (event === 'PASSWORD_RECOVERY') {
         setPasswordRecovery(true)
       }
-      if (nextSession) setForceDemoMode(false)
+      if (nextSession) {
+        setForceDemoMode(false)
+        setShowTutorial(!hasSeenTutorial(nextSession.user.id))
+      }
     })
 
     return () => {
@@ -200,7 +212,10 @@ export default function App() {
   function handleCloseTutorial() {
     setShowTutorial(false)
     try {
-      localStorage.setItem(TUTORIAL_SEEN_KEY, 'true')
+      localStorage.setItem(
+        getTutorialSeenKey(isCloudMode ? session?.user?.id : null),
+        'true'
+      )
     } catch {
       // Ignora erro de armazenamento local
     }
@@ -251,6 +266,39 @@ export default function App() {
 
   function handleSelectPet(petId) {
     setActiveState((prev) => ({ ...prev, selectedPetId: petId }))
+  }
+
+  async function handleDeletePet(petId) {
+    if (isCloudMode) {
+      const result = await deletePetRecord(session.user.id, petId)
+      setCloudState((prev) => {
+        const pets = prev.pets.filter((pet) => pet.id !== petId)
+        return {
+          pets,
+          selectedPetId:
+            prev.selectedPetId === petId
+              ? pets[0]?.id || null
+              : prev.selectedPetId,
+        }
+      })
+      if (result.cleanupError) {
+        setCloudError('O pet foi excluído, mas alguns arquivos não puderam ser removidos do armazenamento.')
+      } else {
+        setCloudError('')
+      }
+    } else {
+      setLocalState((prev) => {
+        const pets = prev.pets.filter((pet) => pet.id !== petId)
+        return {
+          pets,
+          selectedPetId:
+            prev.selectedPetId === petId
+              ? pets[0]?.id || null
+              : prev.selectedPetId,
+        }
+      })
+    }
+    setActiveTab('dashboard')
   }
 
   async function handleSignOut() {
@@ -631,6 +679,7 @@ export default function App() {
           selectedPetId={selectedPet?.id || null}
           onSelectPet={handleSelectPet}
           onAddPet={handleAddPet}
+          onDeletePet={handleDeletePet}
           theme={theme}
           onToggleTheme={handleToggleTheme}
           userEmail={isCloudMode ? session?.user?.email : null}
