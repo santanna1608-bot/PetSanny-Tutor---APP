@@ -1,4 +1,5 @@
 import { addDaysISO, getCurrentMonthKey, shiftMonthKey } from '../utils/dateUtils'
+import { MONTHLY_PLAN } from './subscriptionPlans'
 
 export const EXPENSE_CATEGORIES = [
   {
@@ -69,9 +70,9 @@ export function createInitialPetsData() {
       weight: '29,4 kg',
       accentTheme: 'moss',
       subscription: {
-        plan: 'Plano PetSanny',
+        plan: MONTHLY_PLAN.name,
         status: 'Ativo',
-        price: 47.0,
+        price: MONTHLY_PLAN.price,
         nextRenewal: addDaysISO(18),
         perks: [
           'Prontuário digital do pet',
@@ -117,8 +118,8 @@ export function createInitialPetsData() {
         {
           id: 'e-thor-1',
           category: 'Assinatura',
-          description: 'Mensalidade Plano PetSanny',
-          amount: 47.0,
+          description: 'Mensalidade Plano Mensal',
+          amount: MONTHLY_PLAN.price,
           date: `${currentMonth}-01`,
         },
         {
@@ -179,9 +180,9 @@ export function createInitialPetsData() {
       weight: '4,1 kg',
       accentTheme: 'peach',
       subscription: {
-        plan: 'Plano PetSanny',
+        plan: MONTHLY_PLAN.name,
         status: 'Ativo',
-        price: 47.0,
+        price: MONTHLY_PLAN.price,
         nextRenewal: addDaysISO(9),
         perks: [
           'Prontuário digital do pet',
@@ -211,8 +212,8 @@ export function createInitialPetsData() {
         {
           id: 'e-luna-1',
           category: 'Assinatura',
-          description: 'Mensalidade Plano PetSanny',
-          amount: 47.0,
+          description: 'Mensalidade Plano Mensal',
+          amount: MONTHLY_PLAN.price,
           date: `${currentMonth}-02`,
         },
         {
@@ -258,9 +259,9 @@ export function createInitialPetsData() {
       weight: '3,6 kg',
       accentTheme: 'sage',
       subscription: {
-        plan: 'Plano PetSanny',
+        plan: MONTHLY_PLAN.name,
         status: 'Ativo',
-        price: 47.0,
+        price: MONTHLY_PLAN.price,
         nextRenewal: addDaysISO(24),
         perks: [
           'Prontuário digital do pet',
@@ -298,8 +299,8 @@ export function createInitialPetsData() {
         {
           id: 'e-pipoca-1',
           category: 'Assinatura',
-          description: 'Mensalidade Plano PetSanny',
-          amount: 47.0,
+          description: 'Mensalidade Plano Mensal',
+          amount: MONTHLY_PLAN.price,
           date: `${currentMonth}-01`,
         },
         {

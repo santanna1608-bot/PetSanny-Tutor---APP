@@ -15,8 +15,10 @@ import {
 } from 'lucide-react'
 import logoPetSanny from '../assets/logo-petsanny.png'
 import { PetAvatar } from './PetAvatar'
+import { MONTHLY_PLAN, SUBSCRIPTION_PLANS } from '../data/subscriptionPlans'
 import {
   calculatePetAgeLabel,
+  formatCurrencyBRL,
   normalizeWeightLabel,
   toLocalISODate,
 } from '../utils/dateUtils'
@@ -45,6 +47,7 @@ export function HeaderPetSelector({
   const [birthDate, setBirthDate] = useState('')
   const [age, setAge] = useState('')
   const [weight, setWeight] = useState('')
+  const [planName, setPlanName] = useState(MONTHLY_PLAN.name)
   const [photoFile, setPhotoFile] = useState(null)
   const [photoPreview, setPhotoPreview] = useState('')
   const [savingPet, setSavingPet] = useState(false)
@@ -82,6 +85,7 @@ export function HeaderPetSelector({
         birthDate: ageMode === 'birthdate' && birthDate ? birthDate : null,
         age: computedAge,
         weight: normalizeWeightLabel(weight),
+        planName,
         photoFile,
       })
       setName('')
@@ -89,6 +93,7 @@ export function HeaderPetSelector({
       setBirthDate('')
       setAge('')
       setWeight('')
+      setPlanName(MONTHLY_PLAN.name)
       setAgeMode('birthdate')
       clearSelectedPhoto()
       setShowAddModal(false)
@@ -364,6 +369,23 @@ export function HeaderPetSelector({
                     className="w-full px-3.5 py-2.5 rounded-xl border border-sanny-moss-200 dark:border-sanny-moss-700 bg-white dark:bg-sanny-moss-950 text-sanny-moss-950 dark:text-sanny-cream text-sm focus:outline-none focus:ring-2 focus:ring-sanny-moss-500/30 focus:border-sanny-moss-600"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-sanny-moss-700 dark:text-sanny-moss-200 mb-1">
+                  Plano
+                </label>
+                <select
+                  value={planName}
+                  onChange={(e) => setPlanName(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-sanny-moss-200 dark:border-sanny-moss-700 bg-white dark:bg-sanny-moss-950 text-sanny-moss-950 dark:text-sanny-cream text-sm focus:outline-none focus:ring-2 focus:ring-sanny-moss-500/30 focus:border-sanny-moss-600"
+                >
+                  {SUBSCRIPTION_PLANS.map((plan) => (
+                    <option key={plan.name} value={plan.name}>
+                      {plan.name} — {formatCurrencyBRL(plan.price)}{plan.billingSuffix}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

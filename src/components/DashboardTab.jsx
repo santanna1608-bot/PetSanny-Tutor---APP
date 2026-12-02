@@ -19,6 +19,7 @@ import {
   ChevronUp,
 } from 'lucide-react'
 import { PetAvatar } from './PetAvatar'
+import { getPlanBillingSuffix } from '../data/subscriptionPlans'
 import {
   calculatePetAgeLabel,
   formatCurrencyBRL,
@@ -281,7 +282,7 @@ export function DashboardTab({
             <span>
               {pet.subscription.price === 0 || pet.subscription.plan === 'Acesso Livre'
                 ? 'Assinatura: Acesso Livre • Cortesia ativa'
-                : `Assinatura: ${formatCurrencyBRL(pet.subscription.price)}/mês • Renova em ${formatDateBR(pet.subscription.nextRenewal)}`}
+                : `Assinatura: ${formatCurrencyBRL(pet.subscription.price)}${getPlanBillingSuffix(pet.subscription.plan)} • Renova em ${formatDateBR(pet.subscription.nextRenewal)}`}
             </span>
             {showPlanDetails ? (
               <ChevronUp className="w-4 h-4 shrink-0" />
@@ -596,4 +597,3 @@ export function DashboardTab({
     </div>
   )
 }
-

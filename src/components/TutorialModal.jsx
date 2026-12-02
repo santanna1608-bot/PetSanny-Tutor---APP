@@ -101,8 +101,8 @@ const ADMIN_STEPS = [
     badge: 'Passo 2 de 4',
     title: 'Gerencie assinaturas e cobranças',
     description:
-      'Na aba Assinaturas você muda o status (Ativo, Pendente ou Cancelado), envia mensagem pronta de cobrança no WhatsApp pelo botão "Cobrar" e renova por +30 dias.',
-    tip: 'Ao clicar em "Renovar +30d", o pagamento já é registrado automaticamente na aba Pagamentos.',
+      'Na aba Assinaturas você muda o status (Ativo, Pendente ou Cancelado), envia mensagem pronta de cobrança no WhatsApp pelo botão "Cobrar" e renova pelo período do plano selecionado.',
+    tip: 'Ao renovar um plano, o pagamento é registrado automaticamente na aba Pagamentos.',
     icon: MessageCircle,
   },
   {
