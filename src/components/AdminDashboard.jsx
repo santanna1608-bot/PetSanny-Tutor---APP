@@ -33,12 +33,14 @@ import logoPetSanny from '../assets/logo-petsanny.png'
 import { PetAvatar } from './PetAvatar'
 import { TutorialModal } from './TutorialModal'
 import {
-  FREE_ACCESS_PLAN,
-  PAYMENT_METHODS,
   SUBSCRIPTION_PLANS,
   getMonthlyRecurringAmount,
   getPlanDurationDays,
   getPlanPeriodLabel,
+} from '../data/subscriptionPlans'
+import {
+  FREE_ACCESS_PLAN,
+  PAYMENT_METHODS,
   deleteSubscriptionPaymentAdmin,
   fetchAllSubscriptionsAdmin,
   grantFreeAccessAdmin,
