@@ -53,7 +53,7 @@ export function DocumentsTab({
 
     setUploading(true)
     try {
-      await onAddDocument(
+      const saved = await onAddDocument(
         {
           name: customName.trim() || file.name,
           category,
@@ -63,6 +63,7 @@ export function DocumentsTab({
         },
         file
       )
+      if (saved === false) return
 
       setCustomName('')
       setFeedback(
@@ -85,7 +86,7 @@ export function DocumentsTab({
     }
     setUploading(true)
     try {
-      await onAddDocument(
+      const saved = await onAddDocument(
         {
           name: customName.trim(),
           category,
@@ -95,6 +96,7 @@ export function DocumentsTab({
         },
         null
       )
+      if (saved === false) return
       setFeedback(`Documento "${customName.trim()}" registrado com sucesso.`)
       setCustomName('')
       setTimeout(() => setFeedback(''), 3500)
@@ -375,3 +377,4 @@ export function DocumentsTab({
     </div>
   )
 }
+
