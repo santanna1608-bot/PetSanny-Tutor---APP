@@ -43,7 +43,7 @@ create policy "Admin gerencia todos os pagamentos"
   using (public.is_admin())
   with check (public.is_admin());
 
--- 3. Define plano único padrão de R$ 47,00/mês para novas assinaturas
+-- 3. Define o plano mensal padrão para novas assinaturas
 alter table public.pets
-  alter column plan_name set default 'Plano PetSanny',
-  alter column plan_price set default 47.00;
+  alter column plan_name set default 'Plano Mensal',
+  alter column plan_price set default 19.90;

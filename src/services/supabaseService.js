@@ -1,18 +1,15 @@
 import { supabase } from '../lib/supabase'
 import { createInitialPetsData } from '../data/mockData'
 import { addDaysISO, calculatePetAgeLabel } from '../utils/dateUtils'
+import {
+  DEFAULT_PLAN,
+  MONTHLY_PLAN,
+  SUBSCRIPTION_PLANS,
+  getPlanDurationDays,
+  getSubscriptionPlan,
+} from '../data/subscriptionPlans'
 
 const BUCKET_NAME = 'pet-files'
-
-export const SINGLE_PLAN = {
-  name: 'Plano PetSanny',
-  price: 47.0,
-  perks: [
-    'Prontuário digital do pet',
-    'Lembretes de vacinas e remédios',
-    'Repositório de exames e receitas',
-  ],
-}
 
 export const FREE_ACCESS_PLAN = {
   name: 'Acesso Livre',
@@ -23,8 +20,6 @@ export const FREE_ACCESS_PLAN = {
     'Repositório ilimitado de exames',
   ],
 }
-
-export const SUBSCRIPTION_PLANS = [SINGLE_PLAN]
 
 export const PAYMENT_METHODS = ['Pix', 'Cartão', 'Boleto', 'Dinheiro']
 
@@ -247,11 +242,11 @@ export async function revokeFreeAccessAdmin({ email, userId = null }) {
     const { error: petsErr } = await supabase
       .from('pets')
       .update({
-        plan_name: SINGLE_PLAN.name,
+        plan_name: MONTHLY_PLAN.name,
         plan_status: 'Ativo',
-        plan_price: SINGLE_PLAN.price,
-        next_renewal: addDaysISO(30),
-        plan_perks: SINGLE_PLAN.perks,
+        plan_price: MONTHLY_PLAN.price,
+        next_renewal: addDaysISO(MONTHLY_PLAN.periodDays),
+        plan_perks: MONTHLY_PLAN.perks,
       })
       .eq('user_id', targetUserId)
       .eq('plan_name', FREE_ACCESS_PLAN.name)
@@ -438,6 +433,7 @@ export async function fetchUserPetsData(userId) {
 }
 
 export async function createPetRecord(userId, input) {
+  const plan = getSubscriptionPlan(input.planName || DEFAULT_PLAN.name)
   const basePayload = {
     user_id: userId,
     name: input.name,
@@ -446,11 +442,11 @@ export async function createPetRecord(userId, input) {
     age: input.age,
     weight: input.weight,
     accent_theme: input.accentTheme || 'moss',
-    plan_name: input.planName || SINGLE_PLAN.name,
+    plan_name: plan.name,
     plan_status: 'Ativo',
-    plan_price: input.planPrice ?? SINGLE_PLAN.price,
-    next_renewal: input.nextRenewal,
-    plan_perks: input.perks || SINGLE_PLAN.perks,
+    plan_price: input.planPrice ?? plan.price,
+    next_renewal: input.nextRenewal || addDaysISO(getPlanDurationDays(plan.name)),
+    plan_perks: input.perks || plan.perks,
   }
 
   let res = await supabase

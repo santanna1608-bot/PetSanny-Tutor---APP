@@ -339,4 +339,3 @@ export function FinanceTab({ pet, onAddExpense, onDeleteExpense }) {
     </div>
   )
 }
-

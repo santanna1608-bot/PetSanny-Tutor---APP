@@ -12,6 +12,7 @@ import { AdminDashboard } from './components/AdminDashboard'
 import { InstallPwaBanner } from './components/InstallPwaBanner'
 import { TutorialModal } from './components/TutorialModal'
 import { addDaysISO } from './utils/dateUtils'
+import { DEFAULT_PLAN, getPlanDurationDays, getSubscriptionPlan } from './data/subscriptionPlans'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import {
   addDocumentDB,
@@ -300,7 +301,7 @@ export default function App() {
         let created = await createPetRecord(session.user.id, {
           ...newPetInput,
           accentTheme,
-          nextRenewal: addDaysISO(30),
+        nextRenewal: addDaysISO(getPlanDurationDays(newPetInput.planName)),
         })
         if (newPetInput.photoFile) {
           const { avatarPath, avatarUrl } = await uploadPetAvatar(
@@ -332,6 +333,7 @@ export default function App() {
       })
     }
 
+    const selectedPlan = getSubscriptionPlan(newPetInput.planName || DEFAULT_PLAN.name)
     const newPet = {
       id: `pet-${Date.now()}`,
       name: newPetInput.name,
@@ -343,15 +345,11 @@ export default function App() {
       accentTheme,
       avatarUrl: localAvatarUrl,
       subscription: {
-        plan: 'Plano PetSanny',
+        plan: selectedPlan.name,
         status: 'Ativo',
-        price: 47.0,
-        nextRenewal: addDaysISO(30),
-        perks: [
-          'Prontuário digital do pet',
-          'Lembretes de vacinas e remédios',
-          'Repositório de exames e receitas',
-        ],
+        price: selectedPlan.price,
+        nextRenewal: addDaysISO(selectedPlan.periodDays),
+        perks: selectedPlan.perks,
       },
       healthRecords: [],
       expenses: [],
@@ -809,4 +807,3 @@ export default function App() {
     </div>
   )
 }
-

@@ -377,4 +377,3 @@ export function DocumentsTab({
     </div>
   )
 }
-

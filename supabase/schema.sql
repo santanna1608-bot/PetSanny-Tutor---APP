@@ -15,9 +15,9 @@ create table if not exists public.pets (
   weight text not null default '5,0 kg',
   accent_theme text not null default 'moss',
   avatar_path text,
-  plan_name text not null default 'Plano PetSanny',
+  plan_name text not null default 'Plano Mensal',
   plan_status text not null default 'Ativo',
-  plan_price numeric(10, 2) not null default 47.00,
+  plan_price numeric(10, 2) not null default 19.90,
   next_renewal date not null default (current_date + interval '30 days')::date,
   plan_perks jsonb not null default '["Prontuário digital do pet", "Lembretes de vacinas e remédios", "Repositório de exames e receitas"]'::jsonb,
   created_at timestamptz not null default now()
@@ -323,4 +323,3 @@ grant select, insert, update, delete on public.documents to authenticated;
 grant select, update on public.profiles to authenticated;
 grant select, insert, update, delete on public.free_access_emails to authenticated;
 grant select, insert, update, delete on public.subscription_payments to authenticated;
-

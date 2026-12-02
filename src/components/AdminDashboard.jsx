@@ -33,9 +33,14 @@ import logoPetSanny from '../assets/logo-petsanny.png'
 import { PetAvatar } from './PetAvatar'
 import { TutorialModal } from './TutorialModal'
 import {
+  SUBSCRIPTION_PLANS,
+  getMonthlyRecurringAmount,
+  getPlanDurationDays,
+  getPlanPeriodLabel,
+} from '../data/subscriptionPlans'
+import {
   FREE_ACCESS_PLAN,
   PAYMENT_METHODS,
-  SINGLE_PLAN,
   deleteSubscriptionPaymentAdmin,
   fetchAllSubscriptionsAdmin,
   grantFreeAccessAdmin,
@@ -208,7 +213,7 @@ export function AdminDashboard({
     setRenewAmount(String(sub.planPrice))
     setRenewMethod('Pix')
     setRenewDate(toLocalISODate())
-    setRenewNotes('Renovação mensal (+30 dias)')
+    setRenewNotes(`Renovação ${getPlanPeriodLabel(sub.planName)}`)
   }
 
   async function handleConfirmRenew(e) {
@@ -223,7 +228,10 @@ export function AdminDashboard({
         daysLeft > 0
           ? new Date(`${renewModalSub.nextRenewal}T00:00:00`)
           : new Date()
-      const nextRenewalDate = addDaysISO(30, baseDate)
+      const nextRenewalDate = addDaysISO(
+        getPlanDurationDays(renewModalSub.planName),
+        baseDate
+      )
 
       await handleUpdateSub(renewModalSub.id, {
         planStatus: 'Ativo',
@@ -239,7 +247,7 @@ export function AdminDashboard({
           amount: parsedAmount,
           method: renewMethod,
           paidAt: renewDate,
-          notes: renewNotes.trim() || 'Renovação mensal',
+          notes: renewNotes.trim() || `Renovação ${getPlanPeriodLabel(renewModalSub.planName)}`,
         })
         await loadData()
       }
@@ -384,7 +392,10 @@ export function AdminDashboard({
   const pendingSubs = subscriptions.filter((s) => s.planStatus === 'Pendente')
   const canceledSubs = subscriptions.filter((s) => s.planStatus === 'Cancelado')
   const alertSubs = subscriptions.filter(isDueSoonOrOverdue)
-  const mrr = activeSubs.reduce((sum, s) => sum + s.planPrice, 0)
+  const mrr = activeSubs.reduce(
+    (sum, sub) => sum + getMonthlyRecurringAmount(sub.planName, sub.planPrice),
+    0
+  )
 
   const totalSubsCount = subscriptions.length
   const statusBreakdown = [
@@ -392,12 +403,18 @@ export function AdminDashboard({
     {
       label: 'Pendente',
       count: pendingSubs.length,
-      total: pendingSubs.reduce((sum, s) => sum + s.planPrice, 0),
+      total: pendingSubs.reduce(
+        (sum, sub) => sum + getMonthlyRecurringAmount(sub.planName, sub.planPrice),
+        0
+      ),
     },
     {
       label: 'Cancelado',
       count: canceledSubs.length,
-      total: canceledSubs.reduce((sum, s) => sum + s.planPrice, 0),
+      total: canceledSubs.reduce(
+        (sum, sub) => sum + getMonthlyRecurringAmount(sub.planName, sub.planPrice),
+        0
+      ),
     },
   ]
     .filter((item) => item.count > 0)
@@ -606,18 +623,27 @@ export function AdminDashboard({
             </button>
           </section>
 
-          {/* Resumo do Plano Único e Distribuição por Status */}
+          {/* Resumo dos planos e distribuição por status */}
           <section className="bg-white dark:bg-sanny-moss-900 rounded-3xl p-4 border border-sanny-moss-200/80 dark:border-sanny-moss-800 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-sanny-moss-600 dark:text-sanny-peach-400" />
-                <h2 className="font-brand text-sm font-extrabold text-sanny-moss-950 dark:text-sanny-cream">
-                  {SINGLE_PLAN.name} • {formatCurrencyBRL(SINGLE_PLAN.price)}/mês
-                </h2>
-              </div>
-              <span className="text-xs font-bold text-sanny-moss-600 dark:text-sanny-peach-400">
-                Plano único
-              </span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {SUBSCRIPTION_PLANS.map((plan) => (
+                <div
+                  key={plan.name}
+                  className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-sanny-moss-50/80 dark:bg-sanny-moss-950/60 border border-sanny-moss-100 dark:border-sanny-moss-800"
+                >
+                  <div>
+                    <p className="text-xs font-extrabold text-sanny-moss-950 dark:text-sanny-cream">
+                      {plan.name}
+                    </p>
+                    <p className="text-[11px] text-sanny-moss-600 dark:text-sanny-moss-300">
+                      Cobrança {plan.periodLabel}
+                    </p>
+                  </div>
+                  <span className="font-brand text-sm font-extrabold text-sanny-moss-800 dark:text-sanny-peach-400">
+                    {formatCurrencyBRL(plan.price)}{plan.billingSuffix}
+                  </span>
+                </div>
+              ))}
             </div>
 
             {statusBreakdown.length > 0 ? (
@@ -850,20 +876,38 @@ export function AdminDashboard({
                                       : `${sub.planName} (${formatCurrencyBRL(sub.planPrice)})`}
                                   </span>
                                 </span>
-                                {!isFree &&
-                                  (sub.planPrice !== SINGLE_PLAN.price ||
-                                    sub.planName !== SINGLE_PLAN.name) && (
-                                    <button
-                                      type="button"
-                                      disabled={isSaving}
-                                      onClick={() =>
-                                        handleUpdateSub(sub.id, { planName: SINGLE_PLAN.name })
+                                {!isFree && (
+                                  <select
+                                    aria-label={`Alterar plano de ${sub.petName}`}
+                                    disabled={isSaving}
+                                    value={SUBSCRIPTION_PLANS.some((plan) => plan.name === sub.planName)
+                                      ? sub.planName
+                                      : '__legacy__'}
+                                    onChange={(event) => {
+                                      const selectedPlan = SUBSCRIPTION_PLANS.find(
+                                        (plan) => plan.name === event.target.value
+                                      )
+                                      if (selectedPlan) {
+                                        handleUpdateSub(sub.id, {
+                                          planName: selectedPlan.name,
+                                          nextRenewal: addDaysISO(selectedPlan.periodDays),
+                                        })
                                       }
-                                      className="px-2 py-0.5 rounded-lg bg-sanny-peach-400 text-sanny-moss-950 text-[10px] font-extrabold shrink-0 cursor-pointer"
-                                    >
-                                      R$ 47
-                                    </button>
-                                  )}
+                                    }}
+                                    className="max-w-36 px-2 py-1 rounded-lg border border-sanny-moss-200 dark:border-sanny-moss-700 bg-white dark:bg-sanny-moss-900 text-[10px] font-bold text-sanny-moss-900 dark:text-sanny-cream"
+                                  >
+                                    {!SUBSCRIPTION_PLANS.some((plan) => plan.name === sub.planName) && (
+                                      <option value="__legacy__" disabled>
+                                        {sub.planName} • {formatCurrencyBRL(sub.planPrice)} (atual)
+                                      </option>
+                                    )}
+                                    {SUBSCRIPTION_PLANS.map((plan) => (
+                                      <option key={plan.name} value={plan.name}>
+                                        {plan.name} • {formatCurrencyBRL(plan.price)}{plan.billingSuffix}
+                                      </option>
+                                    ))}
+                                  </select>
+                                )}
                               </div>
                             </div>
 
@@ -948,11 +992,11 @@ export function AdminDashboard({
                                   type="button"
                                   disabled={isSaving}
                                   onClick={() => openRenewModal(sub)}
-                                  title="Renovar +30 dias e registrar pagamento"
+                                  title={`Renovar plano ${getPlanPeriodLabel(sub.planName)} e registrar pagamento`}
                                   className="px-3.5 py-2 rounded-xl bg-sanny-moss-600 hover:bg-sanny-moss-700 text-sanny-cream text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
                                 >
                                   <CheckCircle2 className="w-3.5 h-3.5" />
-                                  <span>Renovar +30d</span>
+                                  <span>Renovar {getPlanPeriodLabel(sub.planName)}</span>
                                 </button>
                               </>
                             )}
@@ -1278,7 +1322,7 @@ export function AdminDashboard({
 
                 {payments.length === 0 ? (
                   <p className="text-xs text-sanny-moss-500 dark:text-sanny-moss-300 text-center py-6">
-                    Nenhum pagamento registrado ainda. Ao clicar em <strong>+30d</strong> numa assinatura, a fatura é salva aqui automaticamente.
+                    Nenhum pagamento registrado ainda. Ao renovar uma assinatura, a fatura é salva aqui automaticamente.
                   </p>
                 ) : (
                   <div className="space-y-2">
@@ -1336,7 +1380,7 @@ export function AdminDashboard({
               <div className="flex items-center gap-2">
                 <CreditCard className="w-5 h-5 text-sanny-moss-600 dark:text-sanny-peach-400" />
                 <h3 className="font-brand text-base font-extrabold text-sanny-moss-950 dark:text-sanny-cream">
-                  Renovar +30 dias ({renewModalSub.petName})
+                  Renovar plano {getPlanPeriodLabel(renewModalSub.planName)} ({renewModalSub.petName})
                 </h3>
               </div>
               <button
@@ -1425,7 +1469,7 @@ export function AdminDashboard({
                   ? 'Registrando...'
                   : financeReady
                     ? 'Confirmar Renovação + Salvar Fatura'
-                    : 'Confirmar Renovação (+30 dias)'}
+                    : `Confirmar renovação ${getPlanPeriodLabel(renewModalSub.planName)}`}
               </button>
             </form>
           </div>
