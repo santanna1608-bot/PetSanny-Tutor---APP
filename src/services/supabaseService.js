@@ -1,5 +1,4 @@
 import { supabase } from '../lib/supabase'
-import { createInitialPetsData } from '../data/mockData'
 import { addDaysISO, calculatePetAgeLabel } from '../utils/dateUtils'
 import {
   DEFAULT_PLAN,
@@ -672,73 +671,4 @@ export async function deleteDocumentDB(userId, doc) {
     .eq('user_id', userId)
 
   if (error) throw error
-}
-
-/**
- * Popula os 3 pets de exemplo (Thor, Luna e Pipoca) na conta Supabase do tutor.
- */
-export async function seedDemoPetsForUser(userId) {
-  const demoPets = createInitialPetsData()
-
-  for (const pet of demoPets) {
-    const createdPet = await createPetRecord(userId, {
-      name: pet.name,
-      species: pet.species,
-      breed: pet.breed,
-      age: pet.age,
-      weight: pet.weight,
-      accentTheme: pet.accentTheme,
-      planName: pet.subscription.plan,
-      planPrice: pet.subscription.price,
-      nextRenewal: pet.subscription.nextRenewal,
-      perks: pet.subscription.perks,
-    })
-
-    if (pet.healthRecords.length > 0) {
-      const { error } = await supabase.from('health_records').insert(
-        pet.healthRecords.map((h) => ({
-          user_id: userId,
-          pet_id: createdPet.id,
-          title: h.title,
-          type: h.type,
-          date: h.date,
-          status: h.status,
-          notes: h.notes || '',
-        }))
-      )
-      if (error) throw error
-    }
-
-    if (pet.expenses.length > 0) {
-      const { error } = await supabase.from('expenses').insert(
-        pet.expenses.map((e) => ({
-          user_id: userId,
-          pet_id: createdPet.id,
-          category: e.category,
-          description: e.description,
-          amount: e.amount,
-          date: e.date,
-        }))
-      )
-      if (error) throw error
-    }
-
-    if (pet.documents.length > 0) {
-      const { error } = await supabase.from('documents').insert(
-        pet.documents.map((d) => ({
-          user_id: userId,
-          pet_id: createdPet.id,
-          name: d.name,
-          category: d.category,
-          date: d.date,
-          size: d.size,
-          mime_type: d.mimeType,
-          storage_path: null,
-        }))
-      )
-      if (error) throw error
-    }
-  }
-
-  return fetchUserPetsData(userId)
 }

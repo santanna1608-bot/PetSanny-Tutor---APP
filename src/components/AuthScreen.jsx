@@ -302,7 +302,7 @@ export function AuthScreen({
               className="inline-flex items-center gap-1.5 text-xs font-bold text-sanny-moss-700 dark:text-sanny-peach-400 hover:underline cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Testar sem login (modo local offline)</span>
+              <span>Continuar sem login (modo local)</span>
             </button>
           </div>
         )}

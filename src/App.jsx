@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { AlertCircle, CloudOff, Database, Loader2, Sparkles, X } from 'lucide-react'
-import { createInitialPetsData } from './data/mockData'
 import { HeaderPetSelector } from './components/HeaderPetSelector'
 import { DashboardTab } from './components/DashboardTab'
 import { HealthTab } from './components/HealthTab'
@@ -26,7 +25,6 @@ import {
   fetchUserProfile,
   getDocumentDownloadUrl,
   removePetAvatar,
-  seedDemoPetsForUser,
   toggleHealthStatusDB,
   updatePetDetailsDB,
   uploadPetAvatar,
@@ -35,6 +33,7 @@ import {
 const STORAGE_KEY = 'petsanny_tutor_state_v1'
 const THEME_STORAGE_KEY = 'petsanny_tutor_theme_v1'
 const TUTORIAL_SEEN_KEY = 'petsanny_tutor_tutorial_seen_v1'
+const DEMO_PET_IDS = new Set(['pet-thor', 'pet-luna', 'pet-pipoca'])
 
 function hasSeenTutorial() {
   try {
@@ -60,21 +59,23 @@ function loadLocalState() {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw)
-      if (Array.isArray(parsed?.pets) && parsed.pets.length > 0) {
+      if (Array.isArray(parsed?.pets)) {
+        const pets = parsed.pets.filter((pet) => !DEMO_PET_IDS.has(pet.id))
         return {
-          pets: parsed.pets,
-          selectedPetId: parsed.selectedPetId || parsed.pets[0].id,
+          pets,
+          selectedPetId: pets.some((pet) => pet.id === parsed.selectedPetId)
+            ? parsed.selectedPetId
+            : pets[0]?.id || null,
         }
       }
     }
   } catch {
-    // Ignora falhas de leitura do localStorage e usa dados iniciais
+    // Ignora falhas de leitura do localStorage; começa sem dados de demonstração.
   }
 
-  const initialPets = createInitialPetsData()
   return {
-    pets: initialPets,
-    selectedPetId: initialPets[0].id,
+    pets: [],
+    selectedPetId: null,
   }
 }
 
@@ -88,7 +89,6 @@ export default function App() {
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured)
   const [forceDemoMode, setForceDemoMode] = useState(false)
   const [cloudLoading, setCloudLoading] = useState(false)
-  const [seedingDemo, setSeedingDemo] = useState(false)
   const [cloudError, setCloudError] = useState('')
   const [showSetupBanner, setShowSetupBanner] = useState(!isSupabaseConfigured)
   const [theme, setTheme] = useState(loadInitialTheme)
@@ -274,23 +274,6 @@ export default function App() {
     )
   }
 
-  async function handleSeedCloudDemo() {
-    if (!isCloudMode || !session?.user?.id) return
-    setSeedingDemo(true)
-    setCloudError('')
-    try {
-      const pets = await seedDemoPetsForUser(session.user.id)
-      setCloudState({
-        pets,
-        selectedPetId: pets[0]?.id || null,
-      })
-    } catch (err) {
-      setCloudError(err?.message || 'Não foi possível criar os pets de exemplo.')
-    } finally {
-      setSeedingDemo(false)
-    }
-  }
-
   async function handleAddPet(newPetInput) {
     const themes = ['moss', 'peach', 'sage']
     const accentTheme = themes[activeState.pets.length % themes.length]
@@ -445,15 +428,6 @@ export default function App() {
       birthDate: birthDate === undefined ? pet.birthDate ?? null : birthDate,
     }))
     return true
-  }
-
-  function handleResetDemo() {
-    const initialPets = createInitialPetsData()
-    setLocalState({
-      pets: initialPets,
-      selectedPetId: initialPets[0].id,
-    })
-    setActiveTab('dashboard')
   }
 
   async function handleAddHealthRecord(record) {
@@ -657,7 +631,6 @@ export default function App() {
           selectedPetId={selectedPet?.id || null}
           onSelectPet={handleSelectPet}
           onAddPet={handleAddPet}
-          onResetDemo={handleResetDemo}
           theme={theme}
           onToggleTheme={handleToggleTheme}
           userEmail={isCloudMode ? session?.user?.email : null}
@@ -716,7 +689,7 @@ export default function App() {
                 Sincronizando seus pets com o Supabase...
               </p>
             </div>
-          ) : isCloudMode && !selectedPet ? (
+          ) : !selectedPet ? (
             <div className="bg-white dark:bg-sanny-moss-900 rounded-3xl p-6 text-center border border-sanny-moss-200/80 dark:border-sanny-moss-800 space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-sanny-moss-100 dark:bg-sanny-moss-800 text-sanny-moss-700 dark:text-sanny-peach-400 flex items-center justify-center mx-auto">
                 <Sparkles className="w-6 h-6" />
@@ -726,20 +699,10 @@ export default function App() {
                   Bem-vindo ao PetSanny Tutor!
                 </h2>
                 <p className="text-xs text-sanny-moss-600 dark:text-sanny-moss-300 mt-1">
-                  Sua conta ainda não tem pets cadastrados. Crie um novo perfil pelo botão{' '}
-                  <strong>+ Novo Pet</strong> acima ou carregue os dados de exemplo para testar.
+                  Ainda não há pets cadastrados. Crie o primeiro perfil pelo botão{' '}
+                  <strong>+ Novo Pet</strong> acima.
                 </p>
               </div>
-              <button
-                type="button"
-                disabled={seedingDemo}
-                onClick={handleSeedCloudDemo}
-                className="w-full py-3 rounded-2xl bg-gradient-to-r from-sanny-moss-600 to-sanny-moss-700 text-sanny-cream text-xs font-bold shadow-xs hover:opacity-95 disabled:opacity-60 cursor-pointer"
-              >
-                {seedingDemo
-                  ? 'Criando pets de exemplo...'
-                  : 'Carregar Pets de Exemplo na Minha Conta'}
-              </button>
             </div>
           ) : selectedPet ? (
             <>

@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
 import {
   Plus,
-  RotateCcw,
   X,
   Check,
   Sun,
@@ -28,7 +27,6 @@ export function HeaderPetSelector({
   selectedPetId,
   onSelectPet,
   onAddPet,
-  onResetDemo,
   theme,
   onToggleTheme,
   userEmail = null,
@@ -195,17 +193,7 @@ export function HeaderPetSelector({
                 >
                   <LogIn className="w-4 h-4" />
                 </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onResetDemo}
-                  title="Restaurar dados iniciais"
-                  className="p-2 rounded-xl text-sanny-moss-500 dark:text-sanny-moss-300 hover:text-sanny-moss-800 dark:hover:text-sanny-cream hover:bg-sanny-moss-100 dark:hover:bg-sanny-moss-800 transition-colors cursor-pointer"
-                  aria-label="Restaurar dados iniciais"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                </button>
-              )}
+              ) : null}
             </div>
           </div>
 
