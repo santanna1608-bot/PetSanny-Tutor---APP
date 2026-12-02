@@ -23,35 +23,42 @@ create table if not exists public.pets (
   created_at timestamptz not null default now()
 );
 
+create unique index if not exists idx_pets_id_user_id
+  on public.pets(id, user_id);
+
 -- 2. Tabela da Central de Saúde (Vacinas, Medicamentos e Vermífugos)
 create table if not exists public.health_records (
   id uuid primary key default gen_random_uuid(),
-  pet_id uuid not null references public.pets(id) on delete cascade,
+  pet_id uuid not null,
   user_id uuid not null references auth.users(id) on delete cascade,
   title text not null,
   type text not null default 'Vacina',
   date date not null,
   status text not null default 'Pendente' check (status in ('Pendente', 'Concluído')),
   notes text default '',
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  constraint health_records_pet_owner_fkey
+    foreign key (pet_id, user_id) references public.pets(id, user_id) on delete cascade
 );
 
 -- 3. Tabela de Gestão Financeira (Despesas)
 create table if not exists public.expenses (
   id uuid primary key default gen_random_uuid(),
-  pet_id uuid not null references public.pets(id) on delete cascade,
+  pet_id uuid not null,
   user_id uuid not null references auth.users(id) on delete cascade,
   category text not null,
   description text not null,
   amount numeric(10, 2) not null check (amount > 0),
   date date not null,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  constraint expenses_pet_owner_fkey
+    foreign key (pet_id, user_id) references public.pets(id, user_id) on delete cascade
 );
 
 -- 4. Tabela do Repositório de Documentos
 create table if not exists public.documents (
   id uuid primary key default gen_random_uuid(),
-  pet_id uuid not null references public.pets(id) on delete cascade,
+  pet_id uuid not null,
   user_id uuid not null references auth.users(id) on delete cascade,
   name text not null,
   category text not null default 'Exame',
@@ -59,7 +66,9 @@ create table if not exists public.documents (
   size text not null default '240 KB',
   mime_type text not null default 'application/pdf',
   storage_path text,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  constraint documents_pet_owner_fkey
+    foreign key (pet_id, user_id) references public.pets(id, user_id) on delete cascade
 );
 
 -- Índices para consultas rápidas por tutor e pet
@@ -67,6 +76,35 @@ create index if not exists idx_pets_user_id on public.pets(user_id);
 create index if not exists idx_health_pet_id on public.health_records(pet_id);
 create index if not exists idx_expenses_pet_id on public.expenses(pet_id);
 create index if not exists idx_documents_pet_id on public.documents(pet_id);
+
+-- Perfis e função de autorização precisam existir antes das políticas de Storage.
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text not null,
+  role text not null default 'tutor' check (role in ('tutor', 'admin')),
+  whatsapp text default '',
+  free_access boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.free_access_emails (
+  email text primary key,
+  notes text default '',
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'admin'
+  );
+$$;
 
 -- Habilitar Row Level Security (RLS)
 alter table public.pets enable row level security;
@@ -136,21 +174,6 @@ create policy "Tutor remove seus arquivos"
 -- ============================================================================
 -- Perfis (Tutor / Admin) e gestão de assinaturas
 -- ============================================================================
-create table if not exists public.profiles (
-  id uuid primary key references auth.users(id) on delete cascade,
-  email text not null,
-  role text not null default 'tutor' check (role in ('tutor', 'admin')),
-  whatsapp text default '',
-  free_access boolean not null default false,
-  created_at timestamptz not null default now()
-);
-
-create table if not exists public.free_access_emails (
-  email text primary key,
-  notes text default '',
-  created_at timestamptz not null default now()
-);
-
 alter table public.free_access_emails enable row level security;
 
 drop policy if exists "Admin gerencia acessos livres" on public.free_access_emails;
@@ -188,21 +211,6 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
-create or replace function public.is_admin()
-returns boolean
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select exists (
-    select 1
-    from public.profiles
-    where id = auth.uid()
-      and role = 'admin'
-  );
-$$;
-
 alter table public.profiles enable row level security;
 
 drop policy if exists "Usuario le proprio perfil" on public.profiles;
@@ -229,14 +237,16 @@ create policy "Admin ou proprio usuario atualiza perfil"
 
 create table if not exists public.subscription_payments (
   id uuid primary key default gen_random_uuid(),
-  pet_id uuid not null references public.pets(id) on delete cascade,
+  pet_id uuid not null,
   user_id uuid not null references auth.users(id) on delete cascade,
   plan_name text not null,
   amount numeric(10, 2) not null check (amount >= 0),
   method text not null default 'Pix' check (method in ('Pix', 'Cartão', 'Boleto', 'Dinheiro')),
   paid_at date not null default current_date,
   notes text default '',
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  constraint subscription_payments_pet_owner_fkey
+    foreign key (pet_id, user_id) references public.pets(id, user_id) on delete cascade
 );
 
 create index if not exists idx_sub_payments_pet_id on public.subscription_payments(pet_id);
@@ -304,3 +314,13 @@ drop trigger if exists trg_apply_free_access_to_new_pet on public.pets;
 create trigger trg_apply_free_access_to_new_pet
   before insert on public.pets
   for each row execute function public.apply_free_access_to_new_pet();
+
+-- Acesso ao Data API para usuários autenticados; RLS continua controlando as linhas.
+grant select, insert, update, delete on public.pets to authenticated;
+grant select, insert, update, delete on public.health_records to authenticated;
+grant select, insert, update, delete on public.expenses to authenticated;
+grant select, insert, update, delete on public.documents to authenticated;
+grant select, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.free_access_emails to authenticated;
+grant select, insert, update, delete on public.subscription_payments to authenticated;
+

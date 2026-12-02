@@ -21,6 +21,47 @@ const CATEGORY_MAP = Object.fromEntries(
   EXPENSE_CATEGORIES.map((cat) => [cat.id, cat])
 )
 
+function ExpenseRow({ expense, onDelete, isPlanned = false }) {
+  const catInfo = CATEGORY_MAP[expense.category] || EXPENSE_CATEGORIES[0]
+
+  return (
+    <div className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-sanny-moss-50/80 dark:bg-sanny-moss-950/60 border border-sanny-moss-100 dark:border-sanny-moss-800">
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border ${catInfo.badgeClass}`}>
+            {expense.category}
+          </span>
+          <span className="text-[11px] text-sanny-moss-500 dark:text-sanny-moss-300">
+            {formatDateBR(expense.date)}
+          </span>
+          {isPlanned && (
+            <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-sanny-peach-100 text-sanny-peach-700 dark:bg-sanny-peach-500/20 dark:text-sanny-peach-300">
+              Prevista
+            </span>
+          )}
+        </div>
+        <p className="text-xs font-bold text-sanny-moss-950 dark:text-sanny-cream mt-1 truncate">
+          {expense.description}
+        </p>
+      </div>
+
+      <div className="flex items-center gap-2 shrink-0">
+        <span className="font-brand text-sm font-extrabold text-sanny-moss-950 dark:text-sanny-cream">
+          {formatCurrencyBRL(expense.amount)}
+        </span>
+        <button
+          type="button"
+          onClick={() => onDelete(expense.id)}
+          className="p-1.5 rounded-xl text-sanny-moss-300 dark:text-sanny-moss-600 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer"
+          aria-label={`Remover despesa ${expense.description}`}
+        >
+          <Trash2 className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export function FinanceTab({ pet, onAddExpense, onDeleteExpense }) {
   const [selectedMonth, setSelectedMonth] = useState(getCurrentMonthKey())
   const [category, setCategory] = useState(EXPENSE_CATEGORIES[0].id)
@@ -28,17 +69,20 @@ export function FinanceTab({ pet, onAddExpense, onDeleteExpense }) {
   const [date, setDate] = useState(toLocalISODate())
   const [description, setDescription] = useState('')
 
+  const today = toLocalISODate()
   const monthExpenses = [...pet.expenses]
     .filter((exp) => exp.date.startsWith(selectedMonth))
     .sort((a, b) => b.date.localeCompare(a.date))
+  const realizedExpenses = monthExpenses.filter((expense) => expense.date <= today)
+  const futureExpenses = monthExpenses.filter((expense) => expense.date > today)
 
-  const totalMonth = monthExpenses.reduce(
+  const totalMonth = realizedExpenses.reduce(
     (sum, item) => sum + Number(item.amount || 0),
     0
   )
 
   const categoryTotals = EXPENSE_CATEGORIES.map((cat) => {
-    const sum = monthExpenses
+    const sum = realizedExpenses
       .filter((e) => e.category === cat.id)
       .reduce((acc, e) => acc + Number(e.amount || 0), 0)
     const percent = totalMonth > 0 ? Math.round((sum / totalMonth) * 100) : 0
@@ -50,7 +94,7 @@ export function FinanceTab({ pet, onAddExpense, onDeleteExpense }) {
   function handleSubmit(e) {
     e.preventDefault()
     const normalizedAmount = parseFloat(String(amount).replace(',', '.'))
-    if (!normalizedAmount || normalizedAmount <= 0 || !date) return
+    if (!normalizedAmount || normalizedAmount <= 0 || !date || date > toLocalISODate()) return
 
     onAddExpense({
       category,
@@ -227,6 +271,7 @@ export function FinanceTab({ pet, onAddExpense, onDeleteExpense }) {
               <input
                 type="date"
                 required
+                max={today}
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 className="w-full px-3 py-2.5 rounded-xl border border-sanny-moss-200 dark:border-sanny-moss-700 bg-white dark:bg-sanny-moss-950 text-sanny-moss-950 dark:text-sanny-cream text-sm focus:outline-none focus:ring-2 focus:ring-sanny-moss-500/30 focus:border-sanny-moss-600"
@@ -257,60 +302,41 @@ export function FinanceTab({ pet, onAddExpense, onDeleteExpense }) {
         </form>
       </section>
 
-      {/* Lista de Despesas do Mês */}
+      {/* Lista de despesas já realizadas */}
       <section className="bg-white dark:bg-sanny-moss-900 rounded-3xl p-4 border border-sanny-moss-200/80 dark:border-sanny-moss-800 shadow-xs transition-colors">
         <h2 className="font-brand text-sm font-extrabold text-sanny-moss-950 dark:text-sanny-cream mb-3">
-          Lançamentos de {formatMonthYearBR(selectedMonth)}
+          Despesas realizadas em {formatMonthYearBR(selectedMonth)}
         </h2>
 
-        {monthExpenses.length === 0 ? (
+        {realizedExpenses.length === 0 ? (
           <p className="text-xs text-sanny-moss-500 dark:text-sanny-moss-300 text-center py-4">
-            Nenhuma despesa lançada neste mês.
+            Nenhuma despesa realizada neste mês.
           </p>
         ) : (
           <div className="space-y-2">
-            {monthExpenses.map((expense) => {
-              const catInfo = CATEGORY_MAP[expense.category] || EXPENSE_CATEGORIES[0]
-              return (
-                <div
-                  key={expense.id}
-                  className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-sanny-moss-50/80 dark:bg-sanny-moss-950/60 border border-sanny-moss-100 dark:border-sanny-moss-800"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border ${catInfo.badgeClass}`}
-                      >
-                        {expense.category}
-                      </span>
-                      <span className="text-[11px] text-sanny-moss-500 dark:text-sanny-moss-300">
-                        {formatDateBR(expense.date)}
-                      </span>
-                    </div>
-                    <p className="text-xs font-bold text-sanny-moss-950 dark:text-sanny-cream mt-1 truncate">
-                      {expense.description}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-brand text-sm font-extrabold text-sanny-moss-950 dark:text-sanny-cream">
-                      {formatCurrencyBRL(expense.amount)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => onDeleteExpense(expense.id)}
-                      className="p-1.5 rounded-xl text-sanny-moss-300 dark:text-sanny-moss-600 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer"
-                      aria-label={`Remover despesa ${expense.description}`}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              )
-            })}
+            {realizedExpenses.map((expense) => (
+              <ExpenseRow key={expense.id} expense={expense} onDelete={onDeleteExpense} />
+            ))}
           </div>
         )}
       </section>
+
+      {futureExpenses.length > 0 && (
+        <section className="bg-white dark:bg-sanny-moss-900 rounded-3xl p-4 border border-sanny-peach-300/70 dark:border-sanny-peach-500/30 shadow-xs transition-colors">
+          <h2 className="font-brand text-sm font-extrabold text-sanny-moss-950 dark:text-sanny-cream">
+            Despesas futuras de {formatMonthYearBR(selectedMonth)}
+          </h2>
+          <p className="text-[11px] text-sanny-moss-600 dark:text-sanny-moss-300 mt-1 mb-3">
+            Não entram no total gasto até a data chegar.
+          </p>
+          <div className="space-y-2">
+            {futureExpenses.map((expense) => (
+              <ExpenseRow key={expense.id} expense={expense} onDelete={onDeleteExpense} isPlanned />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   )
 }
+

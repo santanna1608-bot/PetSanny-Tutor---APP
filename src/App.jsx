@@ -431,20 +431,22 @@ export default function App() {
           ...pet,
           age,
           weight,
-          birthDate: birthDate ?? pet.birthDate ?? null,
+          birthDate: birthDate === undefined ? pet.birthDate ?? null : birthDate,
         }))
+        return true
       } catch (err) {
         setCloudError(err?.message || 'Erro ao atualizar dados do pet.')
+        return false
       }
-      return
     }
 
     updateSelectedPetState((pet) => ({
       ...pet,
       age,
       weight,
-      birthDate: birthDate ?? pet.birthDate ?? null,
+      birthDate: birthDate === undefined ? pet.birthDate ?? null : birthDate,
     }))
+    return true
   }
 
   function handleResetDemo() {
@@ -597,16 +599,18 @@ export default function App() {
           ...pet,
           documents: [created, ...pet.documents],
         }))
+        return true
       } catch (err) {
         setCloudError(err?.message || 'Erro ao enviar documento para o Storage.')
+        return false
       }
-      return
     }
 
     updateSelectedPetState((pet) => ({
       ...pet,
       documents: [{ ...doc, id: `d-${Date.now()}` }, ...pet.documents],
     }))
+    return true
   }
 
   async function handleOpenDocument(doc) {
@@ -805,3 +809,4 @@ export default function App() {
     </div>
   )
 }
+

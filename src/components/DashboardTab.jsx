@@ -108,12 +108,12 @@ export function DashboardTab({
         : editAgeText.trim() || pet.age
 
     try {
-      await onUpdatePetDetails({
+      const saved = await onUpdatePetDetails({
         weight: normalizeWeightLabel(editWeight),
         birthDate: editAgeMode === 'birthdate' && editBirthDate ? editBirthDate : null,
         age: computedAge,
       })
-      setShowEditModal(false)
+      if (saved !== false) setShowEditModal(false)
     } finally {
       setSavingDetails(false)
     }
@@ -139,7 +139,10 @@ export function DashboardTab({
   const completedCount = pet.healthRecords.filter((i) => i.status === 'Concluído').length
 
   const currentMonth = getCurrentMonthKey()
-  const monthExpenses = pet.expenses.filter((e) => e.date.startsWith(currentMonth))
+  const today = toLocalISODate()
+  const monthExpenses = pet.expenses.filter(
+    (e) => e.date.startsWith(currentMonth) && e.date <= today
+  )
   const totalMonthSpent = monthExpenses.reduce((acc, item) => acc + Number(item.amount || 0), 0)
 
   const countdown = nextCare ? getCountdownMeta(getDaysDiffFromToday(nextCare.date)) : null
@@ -593,3 +596,4 @@ export function DashboardTab({
     </div>
   )
 }
+
