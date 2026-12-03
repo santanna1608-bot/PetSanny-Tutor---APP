@@ -34,6 +34,48 @@
   }
 }
 
+.landing-page {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  scroll-behavior: smooth;
+}
+
+.dark .landing-page [class*="text-slate-900"],
+.dark .landing-page [class*="text-slate-800"],
+.dark .landing-page [class*="text-slate-700"],
+.dark .landing-page [class*="text-slate-600"] {
+  color: #fff5e6;
+}
+
+.dark .landing-page [class*="text-slate-500"] {
+  color: #cddbc6;
+}
+
+.dark .landing-page [class*="border-slate-100"],
+.dark .landing-page [class*="border-slate-200"] {
+  border-color: #3d5533;
+}
+
+.dark .landing-page [class*="text-sanny-moss-950"],
+.dark .landing-page [class*="text-sanny-moss-900"],
+.dark .landing-page [class*="text-sanny-moss-800"] {
+  color: #fff5e6;
+}
+
+.dark .landing-page [class*="text-sanny-moss-700"] {
+  color: #cddbc6;
+}
+
+.dark .landing-page .icon-contrast {
+  background-color: #fae0c5;
+  color: #2f4228;
+}
+
+.dark .landing-page .landing-preview [class*="text-slate-900"] { color: #0f172a; }
+.dark .landing-page .landing-preview [class*="text-slate-800"] { color: #1e293b; }
+.dark .landing-page .landing-preview [class*="text-slate-500"] { color: #64748b; }
+.dark .landing-page .landing-preview [class*="text-slate-600"] { color: #475569; }
+.dark .landing-page .landing-preview [class*="text-sanny-moss-800"] { color: #2f4228; }
+
 /* Barra de rolagem discreta para listas horizontais de pets */
 .no-scrollbar::-webkit-scrollbar {
   display: none;

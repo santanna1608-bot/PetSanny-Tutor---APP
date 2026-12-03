@@ -37,10 +37,12 @@ export function AuthScreen({
   theme,
   onToggleTheme,
   onUseDemoMode,
+  initialMode = 'login',
+  onBackToLanding = null,
   isPasswordRecovery = false,
   onRecoveryComplete = null,
 }) {
-  const [mode, setMode] = useState('login')
+  const [mode, setMode] = useState(initialMode)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -107,6 +109,16 @@ export function AuthScreen({
   return (
     <div className="min-h-screen bg-gradient-to-b from-sanny-moss-100/80 via-sanny-moss-50 to-sanny-peach-100/40 dark:from-sanny-moss-950 dark:via-sanny-moss-950 dark:to-sanny-moss-900 flex items-center justify-center p-4 transition-colors">
       <div className="w-full max-w-md bg-white dark:bg-sanny-moss-900 rounded-3xl p-6 shadow-xl border border-sanny-moss-200/80 dark:border-sanny-moss-800 relative">
+        {onBackToLanding && !isPasswordRecovery && (
+          <button
+            type="button"
+            onClick={onBackToLanding}
+            className="absolute left-5 top-5 inline-flex items-center gap-1 rounded-xl p-2 text-xs font-bold text-sanny-moss-700 transition hover:bg-sanny-moss-50 dark:text-sanny-peach-300 dark:hover:bg-sanny-moss-800"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Voltar ao site
+          </button>
+        )}
         <button
           type="button"
           onClick={onToggleTheme}
