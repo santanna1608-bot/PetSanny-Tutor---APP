@@ -7,6 +7,7 @@ import { FinanceTab } from './components/FinanceTab'
 import { DocumentsTab } from './components/DocumentsTab'
 import { BottomNav } from './components/BottomNav'
 import { AuthScreen } from './components/AuthScreen'
+import { LandingPage } from './components/LandingPage'
 import { AdminDashboard } from './components/AdminDashboard'
 import { InstallPwaBanner } from './components/InstallPwaBanner'
 import { TutorialModal } from './components/TutorialModal'
@@ -93,6 +94,7 @@ export default function App() {
   const [viewMode, setViewMode] = useState('tutor')
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured)
   const [forceDemoMode, setForceDemoMode] = useState(false)
+  const [authView, setAuthView] = useState('landing')
   const [cloudLoading, setCloudLoading] = useState(false)
   const [cloudError, setCloudError] = useState('')
   const [showSetupBanner, setShowSetupBanner] = useState(!isSupabaseConfigured)
@@ -147,6 +149,9 @@ export default function App() {
       setSession(nextSession ?? null)
       if (event === 'PASSWORD_RECOVERY') {
         setPasswordRecovery(true)
+      }
+      if (event === 'SIGNED_OUT') {
+        setAuthView('landing')
       }
       if (nextSession) {
         setForceDemoMode(false)
@@ -231,11 +236,24 @@ export default function App() {
   }
 
   if (isSupabaseConfigured && (passwordRecovery || (!session && !forceDemoMode))) {
+    if (!passwordRecovery && authView === 'landing') {
+      return (
+        <LandingPage
+          onLogin={() => setAuthView('login')}
+          onSignUp={() => setAuthView('signup')}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+        />
+      )
+    }
+
     return (
       <AuthScreen
         theme={theme}
         onToggleTheme={handleToggleTheme}
         onUseDemoMode={() => setForceDemoMode(true)}
+        initialMode={authView === 'signup' ? 'signup' : 'login'}
+        onBackToLanding={passwordRecovery ? null : () => setAuthView('landing')}
         isPasswordRecovery={passwordRecovery}
         onRecoveryComplete={() => setPasswordRecovery(false)}
       />
@@ -304,6 +322,7 @@ export default function App() {
   async function handleSignOut() {
     if (!supabase) return
     await supabase.auth.signOut()
+    setAuthView('landing')
     setCloudState({ pets: [], selectedPetId: null })
     setUserRole('tutor')
     setViewMode('tutor')
