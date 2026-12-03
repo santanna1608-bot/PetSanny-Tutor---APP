@@ -191,7 +191,7 @@ export function LandingPage({ onLogin, onSignUp, theme, onToggleTheme }) {
             <a href="#duvidas" className="text-sm font-semibold text-slate-600 transition hover:text-sanny-moss-800">Dúvidas</a>
           </nav>
           <div className="hidden items-center gap-3 lg:flex">
-            <button type="button" onClick={() => goToAuth(onLogin)} className="button-lift rounded-xl px-4 py-2.5 text-sm font-bold text-sanny-moss-900 transition hover:bg-sanny-moss-50">Entrar</button>
+            <button type="button" onClick={() => goToAuth(onLogin)} className="button-lift rounded-xl px-4 py-2.5 text-sm font-bold text-sanny-moss-900 transition hover:bg-sanny-moss-50 dark:hover:bg-sanny-moss-800">Entrar</button>
             <button type="button" onClick={() => goToAuth(onSignUp)} className="button-lift rounded-xl bg-sanny-moss-800 px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-sanny-moss-900 focus:outline-none focus:ring-4 focus:ring-sanny-moss-700/20">Começar agora</button>
           </div>
           <button type="button" onClick={onToggleTheme} className="button-lift mr-2 flex h-10 w-10 items-center justify-center rounded-xl border border-sanny-moss-200 text-sanny-moss-800 transition hover:bg-sanny-moss-50 dark:border-sanny-moss-700 dark:text-sanny-peach-400 dark:hover:bg-sanny-moss-900 sm:mr-0" aria-label={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'} title={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}>
@@ -209,7 +209,7 @@ export function LandingPage({ onLogin, onSignUp, theme, onToggleTheme }) {
                 ['Recursos', '#recursos'],
                 ['Plano', '#plano'],
                 ['Dúvidas', '#duvidas'],
-              ].map(([label, href]) => <a key={href} href={href} onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 text-sm font-semibold text-slate-700 hover:bg-sanny-moss-50">{label}</a>)}
+              ].map(([label, href]) => <a key={href} href={href} onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 text-sm font-semibold text-slate-700 hover:bg-sanny-moss-50 dark:hover:bg-sanny-moss-800">{label}</a>)}
               <button type="button" onClick={() => goToAuth(onLogin)} className="button-lift mt-2 rounded-xl border border-sanny-moss-800 px-4 py-3 text-sm font-bold text-sanny-moss-900">Entrar na minha conta</button>
               <button type="button" onClick={() => goToAuth(onSignUp)} className="button-lift rounded-xl bg-sanny-peach-600 px-4 py-3 text-sm font-extrabold text-white">Começar agora</button>
             </nav>
