@@ -39,6 +39,104 @@
   scroll-behavior: smooth;
 }
 
+@keyframes landing-fade-up {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes preview-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes discover-nudge {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(3px); }
+  60% { transform: translateY(-1px); }
+}
+
+.landing-page .hero-stagger > * {
+  animation: landing-fade-up 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.landing-page .hero-stagger > *:nth-child(2) { animation-delay: 80ms; }
+.landing-page .hero-stagger > *:nth-child(3) { animation-delay: 150ms; }
+.landing-page .hero-stagger > *:nth-child(4) { animation-delay: 220ms; }
+.landing-page .hero-stagger > *:nth-child(5) { animation-delay: 280ms; }
+
+.landing-page .preview-float {
+  animation: preview-float 6s ease-in-out 700ms infinite;
+}
+
+.landing-page .discover-arrow {
+  animation: discover-nudge 2.4s ease-in-out 900ms infinite;
+}
+
+.landing-page .button-lift {
+  transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease, border-color 180ms ease;
+}
+
+.landing-page .button-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px -14px rgb(20 28 17 / 45%);
+}
+
+.landing-page .button-lift:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+.landing-page .button-lift:focus-visible {
+  outline: 3px solid #a8c09d;
+  outline-offset: 3px;
+}
+
+.landing-page .card-lift {
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+}
+
+.landing-page .scroll-reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 550ms ease, transform 550ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.landing-page .scroll-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.landing-page .icon-contrast {
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .landing-page .card-lift:hover {
+    transform: translateY(-5px);
+    border-color: #a8c09d;
+    box-shadow: 0 24px 46px -34px rgb(20 28 17 / 55%);
+  }
+
+  .landing-page .card-lift:hover .icon-contrast {
+    transform: scale(1.08) rotate(-4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-page *,
+  .landing-page *::before,
+  .landing-page *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .landing-page .scroll-reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .dark .landing-page [class*="text-slate-900"],
 .dark .landing-page [class*="text-slate-800"],
 .dark .landing-page [class*="text-slate-700"],

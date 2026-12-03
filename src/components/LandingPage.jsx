@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   ArrowDown,
   ArrowRight,
@@ -90,7 +90,7 @@ function Brand({ compact = false }) {
 
 function AppPreview() {
   return (
-    <div className="relative mx-auto w-full max-w-[390px]" aria-label="Prévia ilustrativa da organização no aplicativo">
+    <div className="preview-float relative mx-auto w-full max-w-[390px]" aria-label="Prévia ilustrativa da organização no aplicativo">
       <div className="absolute -inset-5 rounded-[2.5rem] bg-gradient-to-br from-sanny-moss-200/70 via-sanny-moss-100/50 to-sanny-peach-100/70 blur-2xl" />
       <div className="landing-preview relative rounded-[2rem] border border-white/80 bg-white/95 p-4 shadow-[0_28px_80px_-32px_rgba(47,66,40,0.24)] sm:p-5">
         <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
@@ -155,6 +155,25 @@ function AppPreview() {
 export function LandingPage({ onLogin, onSignUp, theme, onToggleTheme }) {
   const [menuOpen, setMenuOpen] = useState(false)
 
+  useEffect(() => {
+    const elements = document.querySelectorAll('.landing-page .scroll-reveal')
+    if (!('IntersectionObserver' in window)) {
+      elements.forEach((element) => element.classList.add('is-visible'))
+      return undefined
+    }
+
+    const observer = new IntersectionObserver((entries, activeObserver) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return
+        entry.target.classList.add('is-visible')
+        activeObserver.unobserve(entry.target)
+      })
+    }, { threshold: 0.12, rootMargin: '0px 0px -36px 0px' })
+
+    elements.forEach((element) => observer.observe(element))
+    return () => observer.disconnect()
+  }, [])
+
   function goToAuth(action) {
     setMenuOpen(false)
     action()
@@ -172,13 +191,13 @@ export function LandingPage({ onLogin, onSignUp, theme, onToggleTheme }) {
             <a href="#duvidas" className="text-sm font-semibold text-slate-600 transition hover:text-sanny-moss-800">Dúvidas</a>
           </nav>
           <div className="hidden items-center gap-3 lg:flex">
-            <button type="button" onClick={() => goToAuth(onLogin)} className="rounded-xl px-4 py-2.5 text-sm font-bold text-sanny-moss-900 transition hover:bg-sanny-moss-50">Entrar</button>
-            <button type="button" onClick={() => goToAuth(onSignUp)} className="rounded-xl bg-sanny-moss-800 px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-sanny-moss-900 focus:outline-none focus:ring-4 focus:ring-sanny-moss-700/20">Começar agora</button>
+            <button type="button" onClick={() => goToAuth(onLogin)} className="button-lift rounded-xl px-4 py-2.5 text-sm font-bold text-sanny-moss-900 transition hover:bg-sanny-moss-50">Entrar</button>
+            <button type="button" onClick={() => goToAuth(onSignUp)} className="button-lift rounded-xl bg-sanny-moss-800 px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-sanny-moss-900 focus:outline-none focus:ring-4 focus:ring-sanny-moss-700/20">Começar agora</button>
           </div>
-          <button type="button" onClick={onToggleTheme} className="mr-2 flex h-10 w-10 items-center justify-center rounded-xl border border-sanny-moss-200 text-sanny-moss-800 transition hover:bg-sanny-moss-50 dark:border-sanny-moss-700 dark:text-sanny-peach-400 dark:hover:bg-sanny-moss-900 sm:mr-0" aria-label={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'} title={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}>
+          <button type="button" onClick={onToggleTheme} className="button-lift mr-2 flex h-10 w-10 items-center justify-center rounded-xl border border-sanny-moss-200 text-sanny-moss-800 transition hover:bg-sanny-moss-50 dark:border-sanny-moss-700 dark:text-sanny-peach-400 dark:hover:bg-sanny-moss-900 sm:mr-0" aria-label={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'} title={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}>
             {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
           </button>
-          <button type="button" onClick={() => setMenuOpen((open) => !open)} className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-sanny-moss-950 dark:border-sanny-moss-700 dark:text-sanny-cream lg:hidden" aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'} aria-expanded={menuOpen}>
+          <button type="button" onClick={() => setMenuOpen((open) => !open)} className="button-lift flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-sanny-moss-950 dark:border-sanny-moss-700 dark:text-sanny-cream lg:hidden" aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'} aria-expanded={menuOpen}>
             {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
@@ -191,8 +210,8 @@ export function LandingPage({ onLogin, onSignUp, theme, onToggleTheme }) {
                 ['Plano', '#plano'],
                 ['Dúvidas', '#duvidas'],
               ].map(([label, href]) => <a key={href} href={href} onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 text-sm font-semibold text-slate-700 hover:bg-sanny-moss-50">{label}</a>)}
-              <button type="button" onClick={() => goToAuth(onLogin)} className="mt-2 rounded-xl border border-sanny-moss-800 px-4 py-3 text-sm font-bold text-sanny-moss-900">Entrar na minha conta</button>
-              <button type="button" onClick={() => goToAuth(onSignUp)} className="rounded-xl bg-sanny-peach-600 px-4 py-3 text-sm font-extrabold text-white">Começar agora</button>
+              <button type="button" onClick={() => goToAuth(onLogin)} className="button-lift mt-2 rounded-xl border border-sanny-moss-800 px-4 py-3 text-sm font-bold text-sanny-moss-900">Entrar na minha conta</button>
+              <button type="button" onClick={() => goToAuth(onSignUp)} className="button-lift rounded-xl bg-sanny-peach-600 px-4 py-3 text-sm font-extrabold text-white">Começar agora</button>
             </nav>
           </div>
         )}
@@ -202,7 +221,7 @@ export function LandingPage({ onLogin, onSignUp, theme, onToggleTheme }) {
         <section id="inicio" className="relative isolate bg-gradient-to-b from-sanny-moss-50 via-sanny-moss-50/70 to-white dark:from-sanny-moss-950 dark:via-sanny-moss-950 dark:to-sanny-moss-900">
           <div className="pointer-events-none absolute -right-36 -top-28 -z-10 h-80 w-80 rounded-full bg-sanny-moss-200/40 blur-3xl" />
           <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 pb-16 pt-12 sm:px-6 sm:pb-20 sm:pt-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:px-8 lg:pb-24 lg:pt-20">
-            <div className="max-w-2xl">
+            <div className="hero-stagger max-w-2xl">
               <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-sanny-moss-200 bg-white/80 px-3 py-1.5 text-xs font-bold text-sanny-moss-900 shadow-sm dark:border-sanny-moss-600 dark:bg-sanny-moss-800 dark:text-sanny-cream">
                 <Heart className="h-3.5 w-3.5 fill-sanny-peach-600 text-sanny-peach-600" />
                 Mais organização para cuidar de quem você ama
@@ -214,11 +233,11 @@ export function LandingPage({ onLogin, onSignUp, theme, onToggleTheme }) {
                 Substitua as anotações espalhadas por um ecossistema inteligente de gestão pet. Economize tempo e dinheiro cuidando de quem você ama.
               </p>
               <div className="mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:items-center">
-                <button type="button" onClick={() => goToAuth(onSignUp)} className="group inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-sanny-peach-600 px-6 py-4 text-base font-extrabold text-white shadow-[0_12px_28px_-12px_rgba(47,66,40,0.35)] transition hover:-translate-y-0.5 hover:bg-sanny-peach-500 focus:outline-none focus:ring-4 focus:ring-sanny-peach-500/30">
+                <button type="button" onClick={() => goToAuth(onSignUp)} className="button-lift group inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-sanny-peach-600 px-6 py-4 text-base font-extrabold text-white shadow-[0_12px_28px_-12px_rgba(47,66,40,0.35)] transition hover:-translate-y-0.5 hover:bg-sanny-peach-500 focus:outline-none focus:ring-4 focus:ring-sanny-peach-500/30">
                   Quero Proteger meu Pet Agora <ArrowRight className="h-5 w-5 transition group-hover:translate-x-1" />
                 </button>
-                <a href="#recursos" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 text-sm font-bold text-sanny-moss-900 transition hover:bg-white/70">
-                  Conhecer o app <ArrowDown className="h-4 w-4" />
+                <a href="#recursos" className="discover-link button-lift inline-flex min-h-14 items-center justify-center gap-3 rounded-2xl border border-sanny-moss-200 bg-white/80 px-5 text-sm font-extrabold text-sanny-moss-900 shadow-sm transition hover:border-sanny-moss-300 hover:bg-white dark:border-sanny-moss-700 dark:bg-sanny-moss-900 dark:text-sanny-cream dark:hover:bg-sanny-moss-800">
+                  Conhecer o app <span className="discover-arrow flex h-8 w-8 items-center justify-center rounded-full bg-sanny-moss-100 text-sanny-moss-800 dark:bg-sanny-moss-700 dark:text-sanny-peach-200"><ArrowDown className="h-4 w-4" /></span>
                 </a>
               </div>
               <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-slate-500">
@@ -239,7 +258,7 @@ export function LandingPage({ onLogin, onSignUp, theme, onToggleTheme }) {
             </div>
             <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:mt-12 lg:grid-cols-3">
               {problems.map(({ icon: Icon, title, description, tone }) => (
-                <article key={title} className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-[0_12px_40px_-30px_rgba(15,23,42,0.25)] dark:border-sanny-moss-800 dark:bg-sanny-moss-900 sm:p-6">
+                <article key={title} className="card-lift scroll-reveal rounded-3xl border border-slate-200/80 bg-white p-5 shadow-[0_12px_40px_-30px_rgba(15,23,42,0.25)] dark:border-sanny-moss-800 dark:bg-sanny-moss-900 sm:p-6">
                   <div className={`icon-contrast flex h-12 w-12 items-center justify-center rounded-2xl ${tone}`}><Icon className="h-5 w-5" /></div>
                   <h3 className="mt-4 text-base font-extrabold text-slate-900">{title}</h3>
                   <p className="mt-2 text-sm leading-6 text-slate-600">{description}</p>
@@ -258,7 +277,7 @@ export function LandingPage({ onLogin, onSignUp, theme, onToggleTheme }) {
             </div>
             <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:mt-12 lg:grid-cols-3">
               {features.map(({ icon: Icon, eyebrow, title, description, tone }) => (
-                <article key={eyebrow} className="rounded-3xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur-sm sm:p-6">
+                <article key={eyebrow} className="card-lift scroll-reveal rounded-3xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur-sm sm:p-6">
                   <div className={`icon-contrast flex h-12 w-12 items-center justify-center rounded-2xl ${tone}`}><Icon className="h-5 w-5" /></div>
                   <p className="mt-5 text-[11px] font-extrabold uppercase tracking-[0.15em] text-sanny-moss-200">{eyebrow}</p>
                   <h3 className="mt-2 text-lg font-extrabold leading-snug text-white">{title}</h3>
@@ -275,7 +294,7 @@ export function LandingPage({ onLogin, onSignUp, theme, onToggleTheme }) {
               <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-sanny-moss-700">Um plano para cuidar com mais tranquilidade</p>
               <h2 className="mt-3 font-brand text-3xl font-extrabold tracking-tight text-sanny-moss-950 sm:text-4xl">Organização que cabe na sua rotina.</h2>
             </div>
-            <article className="relative mx-auto mt-8 max-w-3xl overflow-hidden rounded-[2rem] border border-sanny-moss-200 bg-white p-6 shadow-[0_28px_70px_-36px_rgba(47,66,40,0.24)] dark:border-sanny-moss-700 dark:bg-sanny-moss-900 sm:mt-10 sm:p-9">
+            <article className="card-lift scroll-reveal relative mx-auto mt-8 max-w-3xl overflow-hidden rounded-[2rem] border border-sanny-moss-200 bg-white p-6 shadow-[0_28px_70px_-36px_rgba(47,66,40,0.24)] dark:border-sanny-moss-700 dark:bg-sanny-moss-900 sm:mt-10 sm:p-9">
               <div className="absolute right-0 top-0 rounded-bl-2xl bg-sanny-peach-600 px-4 py-2 text-[11px] font-extrabold uppercase tracking-wider text-white">Oferta especial</div>
               <div className="grid gap-8 md:grid-cols-[1fr_auto] md:items-center">
                 <div>
@@ -290,7 +309,7 @@ export function LandingPage({ onLogin, onSignUp, theme, onToggleTheme }) {
                   <p className="mt-1 text-4xl font-extrabold tracking-tight text-sanny-moss-950"><span className="text-lg">R$</span> 19,90</p>
                   <p className="text-sm font-bold text-sanny-moss-800">por mês</p>
                   <p className="mt-3 text-xs font-semibold text-slate-500">Menos que um lanche para ter paz de espírito</p>
-                  <button type="button" onClick={() => goToAuth(onSignUp)} className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-sanny-peach-600 px-4 py-3 text-sm font-extrabold text-white transition hover:bg-sanny-peach-500 focus:outline-none focus:ring-4 focus:ring-sanny-peach-500/30">
+                  <button type="button" onClick={() => goToAuth(onSignUp)} className="button-lift mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-sanny-peach-600 px-4 py-3 text-sm font-extrabold text-white transition hover:bg-sanny-peach-500 focus:outline-none focus:ring-4 focus:ring-sanny-peach-500/30">
                     Quero esse plano <ArrowRight className="h-4 w-4" />
                   </button>
                 </div>
@@ -320,7 +339,7 @@ export function LandingPage({ onLogin, onSignUp, theme, onToggleTheme }) {
             <div className="mt-10 rounded-3xl bg-sanny-moss-50 px-5 py-7 text-center dark:bg-sanny-moss-900 sm:px-8">
               <h3 className="font-brand text-2xl font-extrabold text-sanny-moss-950">Seu pet merece uma rotina mais leve.</h3>
               <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-600">Comece hoje a reunir saúde, gastos e informações importantes em um só lugar.</p>
-              <button type="button" onClick={() => goToAuth(onSignUp)} className="mt-5 inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-sanny-peach-600 px-5 py-3 text-sm font-extrabold text-white shadow-md transition hover:bg-sanny-peach-500 focus:outline-none focus:ring-4 focus:ring-sanny-peach-500/30">
+              <button type="button" onClick={() => goToAuth(onSignUp)} className="button-lift mt-5 inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-sanny-peach-600 px-5 py-3 text-sm font-extrabold text-white shadow-md transition hover:bg-sanny-peach-500 focus:outline-none focus:ring-4 focus:ring-sanny-peach-500/30">
                 Quero Proteger meu Pet Agora <ArrowRight className="h-4 w-4" />
               </button>
             </div>
